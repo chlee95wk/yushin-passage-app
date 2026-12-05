@@ -2769,6 +2769,7 @@ body.qzcard #app.wrap { min-height: 100vh; justify-content: center; padding-top:
 
 
 
+
 /* ==PSG== */
 .wrap.psg { max-width: 1280px; margin: 0 auto; padding: 0 20px 40px; gap: 14px; }
 .psgbar { display: flex; align-items: center; gap: 16px; padding: 12px 4px; flex-wrap: wrap; }
@@ -2873,13 +2874,14 @@ body.psgprev .brand.psgbrand { font-family: var(--font-display); font-weight: 80
 .psgpk { min-width: 38px; padding: 6px 0; border-radius: 10px; border: 1.5px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; font-weight: 700; cursor: pointer; }
 .psgpk.on { background: var(--accent); border-color: var(--accent); color: #fff; }
 .sndgrp #btnBgm { display: none !important; }
-.psglogofix { display: none; }
-@media (min-width: 1001px) {   /* 로고는 왼쪽 플로팅 메뉴 위에 고정, 메뉴는 그 바로 밑 */
-  body.psgfl .psglogofix:not([hidden]) { display: flex; position: fixed; top: 8px; left: max(4px, calc(50% - 632px)); width: 224px; box-sizing: border-box; padding: 0 8px; z-index: 31; }
+.psglogofix { position: fixed; top: 8px; left: 12px; z-index: 31; display: flex; }   /* 슬라이드쇼(z-index 670)가 덮어요 */
+body:has(.ssshow) .psglogofix { display: none; }
+body.psglg { padding-top: 54px; }
+@media (min-width: 1001px) {
+  body.psglg { padding-top: 0; }
+  .psglogofix { left: max(4px, calc(50% - 632px)); width: 224px; box-sizing: border-box; padding: 0 8px; }
   body.psgfl .steprmt:not([hidden]) { top: 62px; max-height: calc(100vh - 76px); }
-  body.psgfl .psgbar .psglogo { display: none; }
 }
-
 .psglogo { display: inline-flex; align-items: center; gap: 10px; }
 .psglogo .blemb { width: 38px; height: 42px; }
 .psglogo b { font-family: var(--font-display); font-weight: 800; font-size: 22px; color: var(--accent); letter-spacing: -.3px; }
@@ -2887,7 +2889,7 @@ body.psgprev .brand.psgbrand { font-family: var(--font-display); font-weight: 80
 </style>
 </head>
 <body>
-<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#2D5AFE"><script>window.PSG_VER="b3576a76dd";</script><script src="config.js"></script><script src="engine.js"></script><script>window.__TM = false;</script>
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#2D5AFE"><script>window.PSG_VER="49dc538707";</script><script src="config.js"></script><script src="engine.js"></script><script>window.__TM = false;</script>
 <div class="mode" id="mode"></div>
 <div class="wrap" id="app"></div>
 <script>
@@ -7932,6 +7934,7 @@ var qrcode = function() {
     setTimeout(fit, 0); setTimeout(fit, 250); return w;
   }
   function stepRemoteSync() {
+    if (PSG.on && typeof psgLogoSync === 'function') psgLogoSync();
     if (PSG.on) { if (!S.previewMode) return psgFloatSync(); document.body.classList.remove('psgfl'); }   /* 지문분석 앱: 자료실 쪽은 따로 그려요 */
     var el = document.getElementById('stepRemote');
     var exNow = !LV.pres && typeof liveWant === 'function' && liveWant() && LV.v && LV.v.ex && LV.mode !== 'off';   /* 선생님이 강의식수업모드로 가르치는 동안에는 학생 화면에 플로팅 단계 메뉴를 안 띄워요 */
@@ -17284,7 +17287,7 @@ var PSG_INSTR = "너는 한국 고등학교 수능 영어 교사를 돕는 교�
   /* ----- 위쪽 알약 메뉴 ----- */
   function psgBarPwa() {
     PSG.dd = PSG.dd && PSG.view === 'lib';
-    var bar = h('div', 'psgbar'), br = psgLogo(), nav = h('div', 'psgnav'), rt = h('div', 'psgme');
+    var bar = h('div', 'psgbar'), nav = h('div', 'psgnav'), rt = h('div', 'psgme');
     function pill(id, label, on, fn) { var b = btn(label, 'psgtab' + (on ? ' on' : ''), fn); b.id = id; add(nav, b); }
     pill('psgTabLib', '지문 자료실', PSG.view === 'lib' || PSG.view === 'edit', function () { PSG.view = 'lib'; PSG.cur = null; psgLoadList(); });
     pill('psgTabNew', '새 지문 올리기', PSG.view === 'new', function () { PSG.view = 'new'; PSG.cur = null; render(); });
@@ -17297,7 +17300,7 @@ var PSG_INSTR = "너는 한국 고등학교 수능 영어 교사를 돕는 교�
       gs.addEventListener('change', function () { AUTH.gsel = gs.value; authSave(); PSG.sel = ''; PSG.cls = ''; psgLoadList().then(function () { return hubRefresh(); }); }); add(rt, gs);
     }
     var lo = btn('로그아웃', 'ghost sm', psgLogoutPwa); lo.id = 'psgOut'; add(rt, lo);
-    add(bar, br, nav, rt); return bar;
+    add(bar, nav, rt); return bar;
   }
 
   /* ----- 지문 자료실 (처음 화면) ----- */
@@ -17445,12 +17448,15 @@ var PSG_INSTR = "너는 한국 고등학교 수능 영어 교사를 돕는 교�
   function psgSetClasses(name, list) { hubPost({ a: 'setClasses', name: name, classes: list }).then(function () { return psgLoadAdm(); }).catch(psgErr); }
 
   /* ----- 왼쪽 따라다니는 메뉴: 자료실 + STEP 1~4 (지문 자료실 쪽 화면) ----- */
+  /* 로고: 슬라이드쇼를 뺀 모든 화면(로그인 포함)의 왼쪽 위에 고정. 메뉴를 따라다니지 않아요 */
+  function psgLogoSync() {
+    var lg = document.getElementById('psgLogoFix');
+    if (!lg) { lg = psgLogo(); lg.id = 'psgLogoFix'; lg.classList.add('psglogofix'); document.body.appendChild(lg); }
+    document.body.classList.add('psglg');
+  }
   function psgFloatSync() {
     var el = document.getElementById('stepRemote'), show = !!(PSG.on && PSG.me && PWA && !S.previewMode);
     document.body.classList.toggle('psgfl', show);
-    var lg = document.getElementById('psgLogoFix');   /* 왼쪽 플로팅 메뉴 바로 위에 따라다니는 로고 */
-    if (show && !lg) { lg = psgLogo(); lg.id = 'psgLogoFix'; lg.classList.add('psglogofix'); document.body.appendChild(lg); }
-    if (lg) lg.hidden = !show;
     if (!show) { if (el) el.hidden = true; return; }
     if (!el) { el = h('nav', 'steprmt'); el.id = 'stepRemote'; el.setAttribute('aria-label', '메뉴'); document.body.appendChild(el); }
     el.hidden = false; el.textContent = '';
