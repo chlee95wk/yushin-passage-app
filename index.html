@@ -2750,6 +2750,9 @@ body.qzcard #app.wrap { min-height: 100vh; justify-content: center; padding-top:
 
 
 
+
+
+
 /* ==PSG== */
 .wrap.psg { max-width: 1280px; margin: 0 auto; padding: 0 20px 40px; gap: 14px; }
 .psgbar { display: flex; align-items: center; gap: 16px; padding: 12px 4px; flex-wrap: wrap; }
@@ -2817,11 +2820,18 @@ body.psgprev .brand.psgbrand { font-family: var(--font-display); font-weight: 80
 .hubda { background: #e8f7ec; color: #14532d; border-radius: 6px; padding: 4px 8px; overflow-wrap: anywhere; }
 .hubconsum { margin: 0; font-weight: 700; color: #6b4300; } .hubcondiff { display: flex; flex-direction: column; gap: 8px; }
 .hubver { flex-wrap: wrap; } .hubver span { flex: 1 1 260px; }
+
+/* 슬라이드쇼: 색 밑줄을 누르면 그 설명이 아래에 뜸 · 필기 도구별 커서 */
+.ssshow .ssstage .mk { cursor: pointer; }
+.ssword { position: absolute; z-index: 6; min-width: 220px; max-width: min(560px, 90vw); background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 8px 28px rgba(0,0,0,.35); padding: 10px 14px 12px; font-size: calc(18px * var(--sz-notes, 1)); line-height: 1.5; text-align: left; }
+.ssword .sswh { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; } .ssword .sswh .ph { font-weight: 700; flex: 1; }
+.ssword .sswx { border: 0; background: transparent; color: inherit; font-size: 16px; width: 28px; height: 28px; border-radius: 50%; cursor: pointer; opacity: .7; margin-left: auto; } .ssword .sswx:hover { background: var(--tint); opacity: 1; }
+.ssword .sswt { margin-top: 6px; }
 /* ==/PSG== */
 </style>
 </head>
 <body>
-<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#2D5AFE"><script>window.PSG_VER="8ea144d3d6";</script><script src="config.js"></script><script src="engine.js"></script><script>window.__TM = false;</script>
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#2D5AFE"><script>window.PSG_VER="3a1ac67990";</script><script src="config.js"></script><script src="engine.js"></script><script>window.__TM = false;</script>
 <div class="mode" id="mode"></div>
 <div class="wrap" id="app"></div>
 <script>
@@ -5918,9 +5928,9 @@ var qrcode = function() {
     function theme(l, nosave) {
       light = l; ov.classList.toggle('light', l); bL.setAttribute('aria-pressed', l ? 'true' : 'false'); bD.setAttribute('aria-pressed', l ? 'false' : 'true');
       if (!nosave && !lk()) { try { localStorage.setItem('ssTheme', l ? 'light' : 'dark'); } catch (e) {} }
-      swatches(); redraw();
+      swatches(); setCur(); redraw();
     }
-    function swatches() { swW.textContent = ''; pal().forEach(function (c, k) { var b = mkb('', 'ssSw_' + k, 'sssw2', '색 ' + (k + 1)); b.style.background = c; b.setAttribute('aria-pressed', k === ci ? 'true' : 'false'); b.addEventListener('click', function () { ci = k; swatches(); }); add(swW, b); }); }
+    function swatches() { swW.textContent = ''; pal().forEach(function (c, k) { var b = mkb('', 'ssSw_' + k, 'sssw2', '색 ' + (k + 1)); b.style.background = c; b.setAttribute('aria-pressed', k === ci ? 'true' : 'false'); b.addEventListener('click', function () { ci = k; swatches(); setCur(); }); add(swW, b); }); }
     function fit() { var r = ov.getBoundingClientRect(); cv.width = Math.max(1, Math.round(r.width)); cv.height = Math.max(1, Math.round(r.height)); redraw(); }
     function drawStroke(s) {
       var c = cv.getContext && cv.getContext('2d'); if (!c || !c.beginPath || !c.save || !s.p.length) return;
@@ -5930,11 +5940,44 @@ var qrcode = function() {
     function strokes() { return lk() ? FS : (INK[i] || []); }
     function redraw() { var c = cv.getContext && cv.getContext('2d'); if (!c || !c.clearRect) return; c.clearRect(0, 0, cv.width, cv.height); strokes().forEach(drawStroke); showFinger(lk() ? FP : null); }
     function showFinger(p) { if (p) { fg.style.left = (p[0] / 1000 * cv.width) + 'px'; fg.style.top = (p[1] / 1000 * cv.height) + 'px'; fg.classList.add('on'); } else if (lk() || tool !== 'point') fg.classList.remove('on'); }
+    /* 펜·형광펜·지우개는 그 모양의 커서(펜은 지금 고른 색)로 바뀌어요 */
+    function curUrl() {
+      if (!tool || tool === 'point') return '';
+      var c = tool === 'er' ? '#ff9ec4' : pal()[ci], svg, hx = 3, hy = 29;
+      if (tool === 'pen') svg = '<path d="M3 29 L8 16 L16 24 Z" fill="#f3d9b1" stroke="#222" stroke-width="1.5" stroke-linejoin="round"/><path d="M8 16 L22 2 L30 10 L16 24 Z" fill="' + c + '" stroke="#222" stroke-width="1.5" stroke-linejoin="round"/>';
+      else if (tool === 'hl') { svg = '<path d="M3 29 L7 20 L12 25 Z" fill="' + c + '" stroke="#222" stroke-width="1.5" stroke-linejoin="round"/><path d="M7 20 L21 4 L31 13 L12 25 Z" fill="' + c + '" fill-opacity=".75" stroke="#222" stroke-width="1.5" stroke-linejoin="round"/>'; }
+      else { svg = '<path d="M5 27 L5 19 L17 7 L29 17 L17 27 Z" fill="' + c + '" stroke="#222" stroke-width="1.5" stroke-linejoin="round"/><path d="M5 19 L17 7 L21 11 L9 23 Z" fill="#fff" stroke="#222" stroke-width="1.5" stroke-linejoin="round"/>'; hx = 5; hy = 27; }
+      return 'url("data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">' + svg + '</svg>') + '") ' + hx + ' ' + hy + ', crosshair';
+    }
+    function setCur() { cv.style.cursor = curUrl(); }
+    /* 색 밑줄(설명이 있는 영어 부분)을 누르면 그 설명이 그 부분 바로 아래에 작은 창으로 떠요. 글자 크기는 '설명' − ＋를 따라요 */
+    var wp = null;
+    function wordClose() { if (wp && wp.parentNode) wp.parentNode.removeChild(wp); wp = null; }
+    function wordOpen(el, e) {
+      wordClose(); var sp = el.querySelector('sup'), id = sp ? parseInt(sp.textContent, 10) : 0, nt = id ? noteById(SENT[i], id) : null; if (!nt) return;
+      wp = h('div', 'ssword'); wp.id = 'ssWord'; wp.setAttribute('role', 'dialog'); wp._el = el;
+      var hd = h('div', 'sswh'), cl = mkb('✕', 'ssWordX', 'sswx', '닫기'); add(hd, h('span', 'nb ' + nt.color, String(nt.id)), h('span', 'ph ' + nt.color, nt.phrase), cl); add(wp, hd, h('div', 'sswt', nt.text));
+      add(ov, wp);
+      var rs = el.getClientRects ? [].slice.call(el.getClientRects()) : [], r = el.getBoundingClientRect(), y = e && e.clientY;
+      if (rs.length > 1 && y != null) { var hit = rs.filter(function (q) { return y >= q.top - 2 && y <= q.bottom + 2; })[0]; if (hit) r = hit; }
+      var o = ov.getBoundingClientRect(), W = wp.offsetWidth || 300, H = wp.offsetHeight || 90;
+      var left = Math.max(8, Math.min(o.width - W - 8, r.left - o.left)), top = r.bottom - o.top + 6;
+      if (top + H > o.height - 8) top = Math.max(8, r.top - o.top - H - 6);
+      wp.style.left = left + 'px'; wp.style.top = top + 'px';
+      cl.addEventListener('click', function (ev) { ev.stopPropagation(); wordClose(); });
+    }
+    st.addEventListener('click', function (e) {
+      var t = e.target && e.target.closest ? e.target.closest('.mk') : null;
+      if (!t || lk() || tool) { if (!t) wordClose(); return; }
+      e.stopPropagation(); if (wp && wp._el === t) { wordClose(); return; } wordOpen(t, e);
+    });
+    ov.addEventListener('click', function (e) { if (wp && !(e.target.closest && (e.target.closest('.ssword') || e.target.closest('.mk')))) wordClose(); });
     function setTool(t) {
+      wordClose();
       if (lk()) t = '';
       tool = tool === t ? '' : t; var D = tool === 'pen' || tool === 'hl' || tool === 'er';
       [[bPt, 'point'], [bPen, 'pen'], [bHl, 'hl'], [bEr, 'er']].forEach(function (a) { a[0].setAttribute('aria-pressed', tool === a[1] ? 'true' : 'false'); });
-      ov.classList.toggle('sspoint', tool === 'point'); ov.classList.toggle('ssdraw', D); gInk.hidden = !D; fg.classList.remove('on'); ptNow = null;
+      ov.classList.toggle('sspoint', tool === 'point'); ov.classList.toggle('ssdraw', D); gInk.hidden = !D; fg.classList.remove('on'); ptNow = null; setCur();
     }
     function pt(e) { var r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height]; }
     cv.addEventListener('pointerdown', function (e) { if (lk() || tool === 'point' || !tool) return; try { cv.setPointerCapture(e.pointerId); } catch (x2) {} cur = { t: tool, k: ci, p: [pt(e)] }; (INK[i] = INK[i] || []).push(cur); drawStroke(cur); });
@@ -5954,7 +5997,7 @@ var qrcode = function() {
       if (l && tool) setTool('');
     }
     function paint() {
-      var q = SENT[i], o = { ko: false, rd: L.rd, chunks: false, notes: false, marks: true };
+      wordClose(); var q = SENT[i], o = { ko: false, rd: L.rd, chunks: false, notes: false, marks: true };
       cnt.textContent = '문장 ' + (i + 1) + ' / ' + n; pg.style.width = ((i + 1) * 100 / n) + '%'; pv.disabled = i === 0 || lk(); nx.disabled = i === n - 1 || lk(); szV.textContent = SZ.s + '%'; lockUi();
       ['s', 'ko', 'rd', 'notes'].forEach(function (k) { ov.style.setProperty('--sz-' + k, String(SZ[k] / 100)); });
       st.textContent = ''; var w = annotated(q, o); w.className += ' ssbig'; add(st, w);
@@ -5973,7 +6016,7 @@ var qrcode = function() {
     }
     function go(d) { if (lk()) return; var j = Math.max(0, Math.min(n - 1, i + d)); if (j !== i) { i = j; S.rdOne = j; paint(); } }
     function close() { SSH = null; document.removeEventListener('keydown', key, true); window.removeEventListener('resize', fit); if (ov.parentNode) ov.parentNode.removeChild(ov); render(); }
-    function key(e) { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); if (tool) setTool(tool); else if (!lk()) close(); } else if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') { e.preventDefault(); go(1); } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); go(-1); } }
+    function key(e) { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); if (wp) wordClose(); else if (tool) setTool(tool); else if (!lk()) close(); } else if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') { e.preventDefault(); go(1); } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); go(-1); } }
     /* 선생님 화면이 학생에게 알릴 상태(좌표는 0~1000 정수로 줄여요) / 학생 화면이 그것을 받아 맞추는 함수 */
     function enc() { var out = [], cur2 = INK[i] || [], a, b2; for (a = 0; a < cur2.length && out.length < 60; a++) { var s = cur2[a], row = [SS_T.indexOf(s.t), s.k || 0]; for (b2 = 0; b2 < s.p.length && row.length < 402; b2++) row.push(Math.round(s.p[b2][0] * 1000), Math.round(s.p[b2][1] * 1000)); out.push(row); } return out; }
     function dec(sk) { var out = []; (sk || []).forEach(function (r) { if (!r || r.length < 4) return; var st2 = { t: SS_T[r[0]] || 'pen', k: r[1] | 0, p: [] }, a; for (a = 2; a + 1 < r.length; a += 2) st2.p.push([r[a] / 1000, r[a + 1] / 1000]); out.push(st2); }); return out; }
@@ -16554,7 +16597,7 @@ var qrcode = function() {
    * 수업 화면·슬라이드쇼는 방탈출영어의 미리보기(startPreview)와 ssShow 를 그대로 써요. 자료 형식도 방탈출영어와 같아요(분석 부분만). */
   var PSGP = /[?&]page=passage/.test(location.search) || (!window.__TEST__ && !/[?&]page=/.test(location.search));   /* 주소에 page= 가 없으면 이 앱이 기본 화면 (방탈출영어에서 온 옛 시험은 __TEST__ 라서 옛 화면 그대로) */
   var PWA = !!window.PSG_ENGINE;   /* 서버 없이 브라우저 안에서 도는 앱(PWA)이면 참: 이름만 쓰고, 공용 자료실(구글)과 주고받아요 */
-  var PSG = { on: false, name: '', uid: '', pw: '', me: null, view: 'login', list: [], q: '', cur: null, accts: null, newTxt: '', newJson: '', newShare: true, newErr: null, timer: null };
+  var PSG = { on: false, name: '', uid: '', pw: '', me: null, view: 'login', list: [], q: '', cur: null, accts: null, newTxt: '', newJson: '', newNum: '', newShare: true, newErr: null, timer: null };
   function psgCall(action, p) { TPW = PSG.pw; var o = { uid: PSG.uid }; Object.keys(p || {}).forEach(function (k) { o[k] = p[k]; }); return call(action, o); }
   function psgErr(e) { toast((e && e.message) || '문제가 생겼어요.', 'bad'); }
   function psgStore() { try { if (PSG.me) sessionStorage.setItem('psg', JSON.stringify({ uid: PSG.uid, pw: PSG.pw })); else sessionStorage.removeItem('psg'); } catch (e) {} }
@@ -16675,18 +16718,20 @@ var qrcode = function() {
       var done = function () { toast('복사했어요. Claude 대화창에 붙여 넣으세요.', true); };
       if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(done, function () { psgCopyFallback(txt); done(); }); else { psgCopyFallback(txt); done(); }
     }); cp.id = 'psgCopyInstr';
-    var js = document.createElement('textarea'); js.id = 'psgJson'; js.rows = 5; js.placeholder = '{ "version": 1, "title": ... }  (코드블록 2개를 이어서 붙여 넣어도 돼요)'; js.value = PSG.newJson; js.addEventListener('input', function () { PSG.newJson = js.value; });
+    var js = document.createElement('textarea'); js.id = 'psgJson'; js.rows = 5; js.placeholder = '{ "version": 1, "title": ... }  (코드블록 안의 글을 그대로 붙여 넣어요)'; js.value = PSG.newJson; js.addEventListener('input', function () { PSG.newJson = js.value; });
+    var nu = document.createElement('input'); nu.type = 'text'; nu.id = 'psgNumNew'; nu.className = 'psgnum'; nu.placeholder = '지문 번호 (예: 3-1 · 선택)'; nu.autocomplete = 'off'; nu.value = PSG.newNum; nu.addEventListener('input', function () { PSG.newNum = nu.value; });
+    var nul = h('label', 'psgnumrow'); add(nul, h('span', null, '지문 번호'), nu);
     var sw = check('다른 선생님과 공유 (기본)', PSG.newShare, function (c) { PSG.newShare = c; }); sw.id = 'psgShareNew';
     var err = h('div', 'psgerr'); err.id = 'psgNewErr';
     function showErr(list) { err.textContent = ''; if (!list || !list.length) return; add(err, h('b', null, '고칠 곳이 있어요')); var ul = h('ul'); list.slice(0, 12).forEach(function (e) { add(ul, h('li', null, e)); }); add(err, ul); }
     var sv = btn('분석 결과 저장', '', function () {
       var txt = joinJson(js.value); if (!txt.trim()) return toast('Claude가 준 JSON을 붙여 넣어 주세요.');
-      psgCall('t.pSave', { json: txt, shared: PWA ? true : PSG.newShare }).then(function (r) {
+      psgCall('t.pSave', { json: txt, num: String(PSG.newNum || '').trim() || undefined, shared: PWA ? true : PSG.newShare }).then(function (r) {
         if (!r.ok) { showErr(r.errors); return; }
-        PSG.newTxt = ''; PSG.newJson = ''; toast('저장했어요. 이제 고쳐 보세요.', true); psgLoadList().then(function () { psgEdit(r.id); });
+        PSG.newTxt = ''; PSG.newJson = ''; PSG.newNum = ''; toast('저장했어요. 이제 고쳐 보세요.', true); psgLoadList().then(function () { psgEdit(r.id); });
       }).catch(psgErr);
     }); sv.id = 'psgSaveNew';
-    add(p, step(1, '영어 지문 붙여넣기', [ta]), step(2, 'AI 지시문 복사 → Claude에 붙여넣기', [cp, h('small', 'muted', '지문이 들어간 지시문이 복사돼요. Claude가 준 JSON(코드블록)을 아래에 붙여 넣어요.')]), step(3, 'Claude가 준 JSON 붙여넣기', PWA ? [js, sv, err] : [js, sw, sv, err]));
+    add(p, step(1, '영어 지문 붙여넣기', [ta]), step(2, 'AI 지시문 복사 → Claude에 붙여넣기', [cp, h('small', 'muted', '지문이 들어간 지시문이 복사돼요. Claude가 준 JSON(코드블록)을 아래에 붙여 넣어요.')]), step(3, 'Claude가 준 JSON 붙여넣기', PWA ? [nul, js, sv, err] : [nul, js, sw, sv, err]));
     showErr(PSG.newErr); return p;
   }
   function psgCopyFallback(txt) { var t = document.createElement('textarea'); t.value = txt; t.style.position = 'fixed'; t.style.opacity = '0'; document.body.appendChild(t); t.select(); try { document.execCommand('copy'); } catch (e) {} document.body.removeChild(t); }
@@ -16826,7 +16871,7 @@ var qrcode = function() {
     add(p, psgField('새 비밀번호', a), psgField('한 번 더', b), go, cn); return p;
   }
 /* 자동 생성(ho/source/gen_instr.py): 분석 부분만 만드는 AI 지시문. 직접 고치지 말 것 */
-var PSG_INSTR = "너는 한국 고등학교 수능 영어 교사를 돕는 교재 제작자야. 아래 [지문]을 분석해서, 학습 앱에 그대로 붙여 넣을 수 있는 \"지문 분석 JSON\" 하나를 만들어 줘. (게임용 quiz·escape는 만들지 마. 분석 부분만.)\n\n■ 출력 규칙\n- 설명, 인사말 없이 코드블록 딱 2개만 출력해. (코드블록 안은 순수 JSON. 주석 금지, 마지막 쉼표 금지)\n  · 첫 번째 코드블록: \"dict\"만 뺀 지문 분석 JSON 전체.\n  · 두 번째 코드블록: {\"dict\": [ ... ]} 하나만. (아래 ■ 2-2 규칙대로, 지문의 모든 낱말)\n  · 교사가 두 코드블록을 이어서 한 번에 붙여 넣으면 앱이 알아서 합쳐. 낱말이 많아 길어지니, 끊기면 \"이어서\"라고 하면 이어서 써 줘.\n- 대상은 한국 남자 고등학생. 한국어 설명은 친절하고 흥미로운 말투(~해요, ~예요)로 써.\n- 문자열 안의 큰따옴표는 \\\" 로 쓰거나 작은따옴표를 써.\n- 모든 번호(문장 번호, 정답)는 1부터 시작해.\n\n■ 전체 구조 (첫 번째 코드블록. dict는 두 번째 코드블록)\n{\n \"version\": 1,\n \"title\": \"지문을 한마디로 나타내는 제목(한국어)\",\n \"skin\": \"default · brain · mind · humanities · history · economy · nature · science · culture 중 하나(■ 0 참고)\",\n \"sentences\": [...], \"vocab\": [...], \"core\": {...}, \"syntax\": [...]\n}\n\n■ 0. skin — 화면 분위기(선택 · 아래 9개 중 하나만, 애매하면 \"default\")\n- 지문 주제에 맞는 색·무늬·글꼴로 학생 화면 분위기가 바뀌어요. 주제를 보고 딱 하나만 골라 \"skin\"에 넣어. 모르겠거나 애매하면 \"default\".\n  · \"brain\": 뇌, 기억, 지각, 학습, 수면  · \"mind\": 심리, 감정, 치료, 스트레스  · \"humanities\": 철학, 윤리, 언어, 사상\n  · \"history\": 역사, 기술 발전, 미디어, 정보  · \"economy\": 경제, 소비, 마케팅, 금융  · \"nature\": 환경, 생태, 동식물, 에너지, 전통 문화\n  · \"science\": 물리, 화학, 수학, 실험  · \"culture\": 예술, 공연, 스포츠, 엔터테인먼트  · \"default\": 어디에도 딱 맞지 않을 때\n\n■ 1. sentences — 지문의 모든 문장을 빠짐없이, 순서대로\n{ \"no\": 1, \"ko\": \"자연스러운 한국어 해석\",\n  \"kom\": \"우리 대부분은 실수를 [[실패의 징후로|2]] [[보도록 배워 왔다|1]].\",\n  \"chunks\": [\"Most of us\", \"[[were taught to see|1]] mistakes\", \"[[as signs of failure|2]].\"],\n  \"rd\": [\"우리 대부분은\", \"배워 왔어, 실수를 보도록\", \"실패의 신호로\"],\n  \"notes\": [ {\"id\":1,\"color\":\"red\",\"phrase\":\"were taught to see\",\"text\":\"설명(한국어)\"}, {\"id\":2,\"color\":\"blue\",\"phrase\":\"see A as B\",\"text\":\"...\"} ] }\n- chunks: 의미 단위로 끊은 영어 조각들. 한 조각은 보통 2~5단어(주어 / 동사구 / 목적어 / 전치사구 / 접속사+절의 앞부분처럼 뜻이 한 덩어리인 것)로 끊어. 앱이 조각마다 바로 밑에 우리말(rd)을 붙여 보여 주니까, 조각 하나만 읽어도 뜻이 되게 끊어야 해. When, in, of 같은 접속사·전치사 한 단어만 따로 떼지 말고 뒤 낱말과 묶어(예: \"When a student answers\", \"in class,\"). 단어 하나짜리 조각은 However, / Rather, 같은 연결어일 때만 써. 이어 붙이면(공백으로) 원문 문장과 같아야 해. 원문을 한 글자도 바꾸지 마.\n- 설명이 필요한 단어·구는 [[영어|번호]] 로 감싸고, notes에 같은 id로 설명을 달아. 번호는 문장 안에서 1,2,3... \n- 같은 설명 번호를 chunks 안에서 두 번 써도 돼(예: what A ... with what B). notes의 모든 id는 chunks에서 최소 한 번 쓰여야 하고, chunks의 모든 번호는 notes에 있어야 해.\n- color: red, blue, purple, green 중 하나. 문법=red/blue, 연결어·핵심=purple, 어휘=green처럼 쓰되 한 문장 안에서 겹치지 않게 섞어.\n- kom(해석연습용): ko와 똑같은 한국어 문장인데, 영어 [[ ]] 부분에 해당하는 한국어를 [[한국어|번호]] 로 감싼 것. 번호는 notes의 id와 같아야 해. [[ ]] 표시만 빼면 ko와 한 글자도 다르지 않아야 해(띄어쓰기 포함). 한 낱말 중간을 자르지 말고 \"보도록 배워 왔다\"처럼 말이 되는 덩어리로 감싸. 영어에서 같은 번호를 두 번 썼으면(what A ... what B) 한국어에서도 같은 번호를 두 번 써. 해당하는 한국어가 없는 note는 생략해도 돼.\n- rd(직독직해): chunks와 같은 개수. 각 조각의 바로 밑에 한 줄로 붙어 보이니까 짧게(조각의 뜻만, 문장으로 늘리지 마). 어순대로, 너무 어색하지 않게. 예) \"우리가 실수했을 때\" / \"우리 뇌는 비교해\" / \"우리가 기대했던 것을\".\n- 문장당 notes는 1~4개. 연결어(However, Rather 등)는 \"이 뒤가 핵심\" 같은 수능 팁을 곁들여.\n- traps(선택 · 지문테스트와 지문배틀의 \"매력오답\"): 학생이 실제로 헷갈릴 만한 오답을 문장마다 달아 줘. 핵심 표현([[ ]] 표시)이 있는 조각 위주로, 문장당 0~3묶음이면 충분해.\n  \"traps\": [ {\"chunk\": 5, \"span\": \"forces us\", \"en\": [[\"force us for\", \"force를 allow와 혼동\"]], \"ko\": [[\"우리를 허락해\", \"force(강제하다)를 allow(허락하다)와 혼동\"]]}, {\"chunk\": 2, \"ko\": [[\"우리 몸은 비교해\", \"brain(뇌)을 body로 착각\"]], \"en\": [[\"our brain compare\", \"3인칭 단수 -s를 빠뜨림\"]]}, {\"chunk\": 0, \"ko\": [[\"…문장 전체의 그럴듯한 오답 해석…\", \"이유\"]]} ]\n  · chunk = 그 문장 chunks의 번호(1부터). 0이면 문장 전체를 묻는 문제의 오답.\n  · span을 쓰면 그 핵심 표현(영어 [[ ]] 안의 말, 예 \"forces us\")을 묻는 문제(빈칸·표현 뜻)에만 쓰여. span이 없으면 조각 전체를 묻는 문제(해석 고르기·영어 고르기)에 쓰여.\n  · en = 영어 오답, ko = 우리말 오답. 각 항목은 [오답, 학생이 왜 고르기 쉬운지 한 줄(교사용 설명)]. 그 이유 한 줄은 하이라이트 수업에서 해설로 나와.\n  · 오답은 정답과 글자 수(영어는 단어 수)가 비슷해야 해. 정답만 눈에 띄게 길거나 짧으면 안 돼. 정답과 똑같은 말은 쓰지 마.\n  · 오답을 지어내기 어려운 문장은 traps를 아예 빼도 돼(앱이 알아서 비슷한 보기를 만들어).\n\n■ 2. vocab — 10~15개\n{ \"w\": \"obstacle\", \"pos\": \"n.\", \"m\": \"장애물\", \"s\": 3,\n  \"ipa\": \"/ˈɑːbstəkl/\", \"syn\": [\"barrier\", \"hurdle\"], \"ant\": [\"help\", \"advantage\"],\n  \"ex\": [{\"en\": \"Fear is the biggest obstacle to success.\", \"ko\": \"두려움은 성공의 가장 큰 장애물이다.\"}] }\n- pos는 n. v. adj. adv. 숙어 등. s는 그 단어가 나온 문장 번호. 숙어는 w에 \"tend to\"처럼.\n- 원문에 나온 형태가 아니라 사전형(원형)으로 써도 돼.\n- 단어 사전창용 칸(모든 단어에 채워): ipa=미국식 발음기호(슬래시로 감싸기), syn=유의어 영어 낱말 2~3개, ant=반의어 영어 낱말 1~2개(마땅한 반의어가 없으면 이 칸을 아예 빼), ex=지문과 다른 쉬운 예문 1개 [{\"en\",\"ko\"}]. 유의어·반의어·예문은 고등학생이 아는 쉬운 낱말로, 이 낱말의 뜻과 품사에 맞게.\n\n■ 2-2. dict — 지문에 나오는 모든 낱말의 사전 (학생이 지문의 아무 단어나 눌렀을 때 사전창에 나와요)\n{ \"w\": \"embarrassment\", \"pos\": \"n.\", \"m\": \"당황, 창피\" }\n{ \"w\": \"teach\", \"pos\": \"v.\", \"m\": \"가르치다\" }\n- 낱말마다 w(낱말), pos(품사), m(이 지문에서 쓰인 뜻) 세 가지만 써. 발음(ipa)·유의어(syn)·반의어(ant)·예문(ex)·불규칙 변화형(f)은 쓰지 마. 교사 서버가 공개 사전 데이터로 자동으로 채워 줘.\n- sentences의 모든 문장에 나오는 낱말을 빠짐없이 넣어. 관사(a, the), 전치사, be동사, 대명사, 조동사까지 전부야. 한 낱말도 빼지 마.\n- 같은 낱말의 변화형(mistakes, tends, treating, closer, taught, was 등)은 사전형 하나(mistake, tend, treat, close, teach, be)로만 써. 규칙 변화(-s, -es, -ed, -ing, -er, -est, -ly)와 불규칙 변화형은 앱이 알아서 찾아.\n- vocab에 이미 넣은 단어는 dict에서 빼도 돼(넣어도 상관없어).\n- 구나 숙어를 따로 보여 주고 싶으면 w에 \"on purpose\"처럼 적어.\n- m은 이 지문에서 쓰인 뜻을 짧게(많아도 2개). pos는 n. v. adj. adv. prep. conj. pron. det. aux. 숙어 등. 품사를 정확히 써야 자동으로 채우는 유의어·예문이 맞게 들어가.\n- 예외: 지문에서 흔한 뜻이 아닌 뜻으로 쓰인 낱말(예: run이 '운영하다', fair가 '박람회')은 syn·ant·ex를 직접 써 줘. 직접 쓴 칸은 자동으로 덮어쓰지 않아. ex는 지문 문장이 아닌 새 예문 {\"en\":\"...\",\"ko\":\"...\"}.\n- dict는 첫 번째 코드블록에 넣지 말고, 두 번째 코드블록에 {\"dict\": [...]} 로만 써.\n\n■ 3. core — 글쓴이가 말하고자 하는 것\n{ \"head\":\"한 줄 요약(제목처럼)\", \"one\":\"한 문장 핵심\", \"metaphor\":\"쉬운 비유(내비게이션 등)\", \"example\":\"학생이 공감할 예시\",\n  \"flow\":[[\"통념\",\"1~2번\",\"설명\"],[\"반박\",\"3번\",\"설명\"], ...3~6단계],\n  \"tip\":\"수능 팁: ...\" }\n\n■ 4. syntax — 주요 문법이 들어간 문장 2~3개\n{ \"sent\": 3, \"title\":\"관계대명사 who + not A but B\", \"focus\":[1,2],\n  \"points\":[\"설명1\",\"설명2\"], \"ex\":{\"en\":\"비슷한 구조의 새 예문\",\"ko\":\"해석\"} }\n- sent는 문장 번호. focus는 그 문장 notes의 id들(핵심 구문).\n- drill(선택 · 구문 확인 문제): 각 구문(syntax 항목)마다 학생이 그 구문을 익혔는지 확인하는 문제를 1~2개씩 달아 줘. 학생은 이 문제를 모두 맞히면 그 구문을 \"익힌 구문\"으로 표시해요.\n  \"drill\": [ {\"type\":\"fix\",\"text\":\"They stopped [[to call|calling]] him a loser.\",\"opts\":[\"calling\",\"called\",\"call\"],\"why\":\"stop -ing는 ~하는 것을 멈추다\"},\n             {\"type\":\"write\",\"ko\":\"그는 말하는 것을 멈췄다.\",\"en\":\"He stopped talking.\",\"chunks\":[\"He\",\"stopped\",\"talking.\"],\"alts\":[\"He stopped speaking.\"]} ]\n  · fix(틀린 곳 고치기): 그 구문을 일부러 틀리게 쓴 문장. 틀린 낱말(또는 짧은 표현) 딱 한 곳만 [[틀린 것|맞는 것]]으로 표시해. opts는 고를 말 후보(정답 포함, 2~3개, 선택 칸). why에는 왜 틀렸는지 한 줄.\n  · write(해석 보고 영작): 우리말 해석 ko와 영어 정답 한 문장 en. 단어는 중1~2 수준으로 쉽게 하고, 그 구문 하나만 쓰는 짧은 문장(8단어 안팎)으로 만들어. 지문 속 문장·예문과 똑같이 쓰지 마. chunks는 en을 의미 덩어리로 나눈 목록(이어 붙이면 en과 똑같아야 해, 선택 칸). 정답이 여러 개면 alts에 인정할 다른 답을 넣어.\n  · 한 구문에 fix 1개 + write 1개면 충분해.\n\n■ 마지막 점검(출력 전에 스스로 확인)\n1) chunks를 이어 붙이면 원문과 같은가  2) notes id와 [[..|id]]가 서로 맞는가  3) rd 개수 = chunks 개수  4) phrase / word / replace 앞 칸이 지문에 그대로 있는가  5) quiz·escape를 넣지 않았는가  6) JSON 문법\n\n[지문]\n(여기에 영어 지문을 붙여 넣어요)\n";
+var PSG_INSTR = "너는 한국 고등학교 수능 영어 교사를 돕는 교재 제작자야. 아래 [지문]을 분석해서, 학습 앱에 그대로 붙여 넣을 수 있는 \"지문 분석 JSON\" 하나를 만들어 줘. (게임용 quiz·escape는 만들지 마. 분석 부분만.)\n\n■ 출력 규칙\n- 설명, 인사말 없이 코드블록 딱 1개만 출력해. (코드블록 안은 순수 JSON. 주석 금지, 마지막 쉼표 금지)\n  · 코드블록 하나에 지문 분석 JSON 전체를 넣어. dict(낱말 사전)는 그 JSON의 맨 끝 \"dict\" 칸에 같이 넣어 (아래 ■ 2-2 규칙대로, 지문의 모든 낱말).\n  · 낱말이 많아 길어지니, 끊기면 \"이어서\"라고 하면 끊긴 곳부터 이어서 써 줘.\n- 대상은 한국 남자 고등학생. 한국어 설명은 친절하고 흥미로운 말투(~해요, ~예요)로 써.\n- 문자열 안의 큰따옴표는 \\\" 로 쓰거나 작은따옴표를 써.\n- 모든 번호(문장 번호, 정답)는 1부터 시작해.\n\n■ 전체 구조 (코드블록 1개)\n{\n \"version\": 1,\n \"title\": \"지문을 한마디로 나타내는 제목(한국어)\",\n \"skin\": \"default · brain · mind · humanities · history · economy · nature · science · culture 중 하나(■ 0 참고)\",\n \"sentences\": [...], \"vocab\": [...], \"core\": {...}, \"syntax\": [...], \"dict\": [...]\n}\n\n■ 0. skin — 화면 분위기(선택 · 아래 9개 중 하나만, 애매하면 \"default\")\n- 지문 주제에 맞는 색·무늬·글꼴로 학생 화면 분위기가 바뀌어요. 주제를 보고 딱 하나만 골라 \"skin\"에 넣어. 모르겠거나 애매하면 \"default\".\n  · \"brain\": 뇌, 기억, 지각, 학습, 수면  · \"mind\": 심리, 감정, 치료, 스트레스  · \"humanities\": 철학, 윤리, 언어, 사상\n  · \"history\": 역사, 기술 발전, 미디어, 정보  · \"economy\": 경제, 소비, 마케팅, 금융  · \"nature\": 환경, 생태, 동식물, 에너지, 전통 문화\n  · \"science\": 물리, 화학, 수학, 실험  · \"culture\": 예술, 공연, 스포츠, 엔터테인먼트  · \"default\": 어디에도 딱 맞지 않을 때\n\n■ 1. sentences — 지문의 모든 문장을 빠짐없이, 순서대로\n{ \"no\": 1, \"ko\": \"자연스러운 한국어 해석\",\n  \"kom\": \"우리 대부분은 실수를 [[실패의 징후로|2]] [[보도록 배워 왔다|1]].\",\n  \"chunks\": [\"Most of us\", \"[[were taught to see|1]] mistakes\", \"[[as signs of failure|2]].\"],\n  \"rd\": [\"우리 대부분은\", \"배워 왔어, 실수를 보도록\", \"실패의 신호로\"],\n  \"notes\": [ {\"id\":1,\"color\":\"red\",\"phrase\":\"were taught to see\",\"text\":\"설명(한국어)\"}, {\"id\":2,\"color\":\"blue\",\"phrase\":\"see A as B\",\"text\":\"...\"} ] }\n- chunks: 의미 단위로 끊은 영어 조각들. 한 조각은 보통 2~5단어(주어 / 동사구 / 목적어 / 전치사구 / 접속사+절의 앞부분처럼 뜻이 한 덩어리인 것)로 끊어. 앱이 조각마다 바로 밑에 우리말(rd)을 붙여 보여 주니까, 조각 하나만 읽어도 뜻이 되게 끊어야 해. When, in, of 같은 접속사·전치사 한 단어만 따로 떼지 말고 뒤 낱말과 묶어(예: \"When a student answers\", \"in class,\"). 단어 하나짜리 조각은 However, / Rather, 같은 연결어일 때만 써. 이어 붙이면(공백으로) 원문 문장과 같아야 해. 원문을 한 글자도 바꾸지 마.\n- 설명이 필요한 단어·구는 [[영어|번호]] 로 감싸고, notes에 같은 id로 설명을 달아. 번호는 문장 안에서 1,2,3... \n- 같은 설명 번호를 chunks 안에서 두 번 써도 돼(예: what A ... with what B). notes의 모든 id는 chunks에서 최소 한 번 쓰여야 하고, chunks의 모든 번호는 notes에 있어야 해.\n- color: red, blue, purple, green 중 하나. 문법=red/blue, 연결어·핵심=purple, 어휘=green처럼 쓰되 한 문장 안에서 겹치지 않게 섞어.\n- kom(해석연습용): ko와 똑같은 한국어 문장인데, 영어 [[ ]] 부분에 해당하는 한국어를 [[한국어|번호]] 로 감싼 것. 번호는 notes의 id와 같아야 해. [[ ]] 표시만 빼면 ko와 한 글자도 다르지 않아야 해(띄어쓰기 포함). 한 낱말 중간을 자르지 말고 \"보도록 배워 왔다\"처럼 말이 되는 덩어리로 감싸. 영어에서 같은 번호를 두 번 썼으면(what A ... what B) 한국어에서도 같은 번호를 두 번 써. 해당하는 한국어가 없는 note는 생략해도 돼.\n- rd(직독직해): chunks와 같은 개수. 각 조각의 바로 밑에 한 줄로 붙어 보이니까 짧게(조각의 뜻만, 문장으로 늘리지 마). 어순대로, 너무 어색하지 않게. 예) \"우리가 실수했을 때\" / \"우리 뇌는 비교해\" / \"우리가 기대했던 것을\".\n- 문장당 notes는 1~4개. 연결어(However, Rather 등)는 \"이 뒤가 핵심\" 같은 수능 팁을 곁들여.\n- traps(선택 · 지문테스트와 지문배틀의 \"매력오답\"): 학생이 실제로 헷갈릴 만한 오답을 문장마다 달아 줘. 핵심 표현([[ ]] 표시)이 있는 조각 위주로, 문장당 0~3묶음이면 충분해.\n  \"traps\": [ {\"chunk\": 5, \"span\": \"forces us\", \"en\": [[\"force us for\", \"force를 allow와 혼동\"]], \"ko\": [[\"우리를 허락해\", \"force(강제하다)를 allow(허락하다)와 혼동\"]]}, {\"chunk\": 2, \"ko\": [[\"우리 몸은 비교해\", \"brain(뇌)을 body로 착각\"]], \"en\": [[\"our brain compare\", \"3인칭 단수 -s를 빠뜨림\"]]}, {\"chunk\": 0, \"ko\": [[\"…문장 전체의 그럴듯한 오답 해석…\", \"이유\"]]} ]\n  · chunk = 그 문장 chunks의 번호(1부터). 0이면 문장 전체를 묻는 문제의 오답.\n  · span을 쓰면 그 핵심 표현(영어 [[ ]] 안의 말, 예 \"forces us\")을 묻는 문제(빈칸·표현 뜻)에만 쓰여. span이 없으면 조각 전체를 묻는 문제(해석 고르기·영어 고르기)에 쓰여.\n  · en = 영어 오답, ko = 우리말 오답. 각 항목은 [오답, 학생이 왜 고르기 쉬운지 한 줄(교사용 설명)]. 그 이유 한 줄은 하이라이트 수업에서 해설로 나와.\n  · 오답은 정답과 글자 수(영어는 단어 수)가 비슷해야 해. 정답만 눈에 띄게 길거나 짧으면 안 돼. 정답과 똑같은 말은 쓰지 마.\n  · 오답을 지어내기 어려운 문장은 traps를 아예 빼도 돼(앱이 알아서 비슷한 보기를 만들어).\n\n■ 2. vocab — 10~15개\n{ \"w\": \"obstacle\", \"pos\": \"n.\", \"m\": \"장애물\", \"s\": 3,\n  \"ipa\": \"/ˈɑːbstəkl/\", \"syn\": [\"barrier\", \"hurdle\"], \"ant\": [\"help\", \"advantage\"],\n  \"ex\": [{\"en\": \"Fear is the biggest obstacle to success.\", \"ko\": \"두려움은 성공의 가장 큰 장애물이다.\"}] }\n- pos는 n. v. adj. adv. 숙어 등. s는 그 단어가 나온 문장 번호. 숙어는 w에 \"tend to\"처럼.\n- 원문에 나온 형태가 아니라 사전형(원형)으로 써도 돼.\n- 단어 사전창용 칸(모든 단어에 채워): ipa=미국식 발음기호(슬래시로 감싸기), syn=유의어 영어 낱말 2~3개, ant=반의어 영어 낱말 1~2개(마땅한 반의어가 없으면 이 칸을 아예 빼), ex=지문과 다른 쉬운 예문 1개 [{\"en\",\"ko\"}]. 유의어·반의어·예문은 고등학생이 아는 쉬운 낱말로, 이 낱말의 뜻과 품사에 맞게.\n\n■ 2-2. dict — 지문에 나오는 모든 낱말의 사전 (학생이 지문의 아무 단어나 눌렀을 때 사전창에 나와요)\n{ \"w\": \"embarrassment\", \"pos\": \"n.\", \"m\": \"당황, 창피\" }\n{ \"w\": \"teach\", \"pos\": \"v.\", \"m\": \"가르치다\" }\n- 낱말마다 w(낱말), pos(품사), m(이 지문에서 쓰인 뜻) 세 가지만 써. 발음(ipa)·유의어(syn)·반의어(ant)·예문(ex)·불규칙 변화형(f)은 쓰지 마. 나머지 칸은 쓰지 않아도 돼.\n- sentences의 모든 문장에 나오는 낱말을 빠짐없이 넣어. 관사(a, the), 전치사, be동사, 대명사, 조동사까지 전부야. 한 낱말도 빼지 마.\n- 같은 낱말의 변화형(mistakes, tends, treating, closer, taught, was 등)은 사전형 하나(mistake, tend, treat, close, teach, be)로만 써. 규칙 변화(-s, -es, -ed, -ing, -er, -est, -ly)와 불규칙 변화형은 앱이 알아서 찾아.\n- vocab에 이미 넣은 단어는 dict에서 빼도 돼(넣어도 상관없어).\n- 구나 숙어를 따로 보여 주고 싶으면 w에 \"on purpose\"처럼 적어.\n- m은 이 지문에서 쓰인 뜻을 짧게(많아도 2개). pos는 n. v. adj. adv. prep. conj. pron. det. aux. 숙어 등.\n- 예외: 지문에서 흔한 뜻이 아닌 뜻으로 쓰인 낱말(예: run이 '운영하다', fair가 '박람회')은 syn·ant·ex를 직접 써 줘. 직접 쓴 칸은 자동으로 덮어쓰지 않아. ex는 지문 문장이 아닌 새 예문 {\"en\":\"...\",\"ko\":\"...\"}.\n- dict는 JSON 맨 끝 \"dict\" 칸에 넣어. 별도 코드블록을 만들지 마.\n\n■ 3. core — 글쓴이가 말하고자 하는 것\n{ \"head\":\"한 줄 요약(제목처럼)\", \"one\":\"한 문장 핵심\", \"metaphor\":\"쉬운 비유(내비게이션 등)\", \"example\":\"학생이 공감할 예시\",\n  \"flow\":[[\"통념\",\"1~2번\",\"설명\"],[\"반박\",\"3번\",\"설명\"], ...3~6단계],\n  \"tip\":\"수능 팁: ...\" }\n\n■ 4. syntax — 주요 문법이 들어간 문장 2~3개\n{ \"sent\": 3, \"title\":\"관계대명사 who + not A but B\", \"focus\":[1,2],\n  \"points\":[\"설명1\",\"설명2\"], \"ex\":{\"en\":\"비슷한 구조의 새 예문\",\"ko\":\"해석\"} }\n- sent는 문장 번호. focus는 그 문장 notes의 id들(핵심 구문).\n- drill(선택 · 구문 확인 문제): 각 구문(syntax 항목)마다 학생이 그 구문을 익혔는지 확인하는 문제를 1~2개씩 달아 줘. 학생은 이 문제를 모두 맞히면 그 구문을 \"익힌 구문\"으로 표시해요.\n  \"drill\": [ {\"type\":\"fix\",\"text\":\"They stopped [[to call|calling]] him a loser.\",\"opts\":[\"calling\",\"called\",\"call\"],\"why\":\"stop -ing는 ~하는 것을 멈추다\"},\n             {\"type\":\"write\",\"ko\":\"그는 말하는 것을 멈췄다.\",\"en\":\"He stopped talking.\",\"chunks\":[\"He\",\"stopped\",\"talking.\"],\"alts\":[\"He stopped speaking.\"]} ]\n  · fix(틀린 곳 고치기): 그 구문을 일부러 틀리게 쓴 문장. 틀린 낱말(또는 짧은 표현) 딱 한 곳만 [[틀린 것|맞는 것]]으로 표시해. opts는 고를 말 후보(정답 포함, 2~3개, 선택 칸). why에는 왜 틀렸는지 한 줄.\n  · write(해석 보고 영작): 우리말 해석 ko와 영어 정답 한 문장 en. 단어는 중1~2 수준으로 쉽게 하고, 그 구문 하나만 쓰는 짧은 문장(8단어 안팎)으로 만들어. 지문 속 문장·예문과 똑같이 쓰지 마. chunks는 en을 의미 덩어리로 나눈 목록(이어 붙이면 en과 똑같아야 해, 선택 칸). 정답이 여러 개면 alts에 인정할 다른 답을 넣어.\n  · 한 구문에 fix 1개 + write 1개면 충분해.\n\n■ 마지막 점검(출력 전에 스스로 확인)\n1) chunks를 이어 붙이면 원문과 같은가  2) notes id와 [[..|id]]가 서로 맞는가  3) rd 개수 = chunks 개수  4) phrase / word / replace 앞 칸이 지문에 그대로 있는가  5) quiz·escape를 넣지 않았는가  6) JSON 문법\n\n[지문]\n(여기에 영어 지문을 붙여 넣어요)\n";
   /* ===================== 지문분석 앱(PWA 판): 이름 · 공용 자료실 · 백업 =====================
    * 서버 없이 이 컴퓨터의 브라우저 안에서 돌아요(pwa/engine.js). 로그인 대신 선생님 '이름'만 쓰고,
    * 선생님끼리는 구글 앱스크립트로 만든 '공용 자료실'(cloud/PassageHub.gs)에 올리고 받아요.
