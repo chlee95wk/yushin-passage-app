@@ -2760,6 +2760,7 @@ body.qzcard #app.wrap { min-height: 100vh; justify-content: center; padding-top:
 
 
 
+
 /* ==PSG== */
 .wrap.psg { max-width: 1280px; margin: 0 auto; padding: 0 20px 40px; gap: 14px; }
 .psgbar { display: flex; align-items: center; gap: 16px; padding: 12px 4px; flex-wrap: wrap; }
@@ -2867,7 +2868,7 @@ body.psgprev .brand.psgbrand { font-family: var(--font-display); font-weight: 80
 </style>
 </head>
 <body>
-<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#2D5AFE"><script>window.PSG_VER="773b8d153d";</script><script src="config.js"></script><script src="engine.js"></script><script>window.__TM = false;</script>
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#2D5AFE"><script>window.PSG_VER="e8180d7542";</script><script src="config.js"></script><script src="engine.js"></script><script>window.__TM = false;</script>
 <div class="mode" id="mode"></div>
 <div class="wrap" id="app"></div>
 <script>
@@ -17400,16 +17401,16 @@ var PSG_INSTR = "너는 한국 고등학교 수능 영어 교사를 돕는 교�
     });
     add(c2, h('h2', null, '선생님별 담당 학급'), h('small', 'muted', '선생님이 처음 이름을 입력하고 들어오면 이 표에 저절로 올라와요. 학급을 정하면 선생님이 진도를 정할 수 있어요.'));
     var reg = h('div', 'psgreg'), r1 = h('div', 'psgcadd'), rn = psgInput('psgRegName', 'text', '선생님 이름'), rg = document.createElement('select'); rg.id = 'psgRegG'; rg.className = 'vsel'; ['1', '2', '3'].forEach(function (g) { var o = document.createElement('option'); o.value = g; o.textContent = g + '학년'; rg.appendChild(o); });
-    var rcs = {}, rpick = h('div', 'psgpick'); for (var q = 1; q <= 20; q++) (function (q) { var cb = h('button', 'psgpk', String(q)); cb.type = 'button'; cb.id = 'psgRegC_' + q; cb.setAttribute('aria-pressed', 'false'); cb.addEventListener('click', function () { rcs[q] = !rcs[q]; cb.classList.toggle('on', !!rcs[q]); cb.setAttribute('aria-pressed', rcs[q] ? 'true' : 'false'); }); add(rpick, cb); })(q);
-    var rb = btn('+ 선생님 등록', 'sm', function () { var nm = rn.value.trim(), cl = []; for (var q = 1; q <= 20; q++) if (rcs[q]) cl.push(rg.value + '-' + q); if (!nm) return toast('선생님 이름을 적어 주세요.'); if (!cl.length) return toast('반을 하나 이상 눌러 골라 주세요. (여러 반 가능)'); rb.disabled = true; hubPost({ a: 'addTeacher', name: nm, classes: cl }).then(function () { toast(nm + ' 선생님을 등록했어요. 같은 이름으로 또 등록하면 학급이 더해져요.', true); return psgLoadAdm(); }).catch(function (e) { rb.disabled = false; psgErr(e); }); }); rb.id = 'psgRegGo';
+    var rcs = {}, rpick = h('div', 'psgpick'); for (var q = 1; q <= 12; q++) (function (q) { var cb = h('button', 'psgpk', String(q)); cb.type = 'button'; cb.id = 'psgRegC_' + q; cb.setAttribute('aria-pressed', 'false'); cb.addEventListener('click', function () { rcs[q] = !rcs[q]; cb.classList.toggle('on', !!rcs[q]); cb.setAttribute('aria-pressed', rcs[q] ? 'true' : 'false'); }); add(rpick, cb); })(q);
+    var rb = btn('+ 선생님 등록', 'sm', function () { var nm = rn.value.trim(), cl = []; for (var q = 1; q <= 12; q++) if (rcs[q]) cl.push(rg.value + '-' + q); if (!nm) return toast('선생님 이름을 적어 주세요.'); if (!cl.length) return toast('반을 하나 이상 눌러 골라 주세요. (여러 반 가능)'); rb.disabled = true; hubPost({ a: 'addTeacher', name: nm, classes: cl }).then(function () { toast(nm + ' 선생님을 등록했어요. 같은 이름으로 또 등록하면 학급이 더해져요.', true); return psgLoadAdm(); }).catch(function (e) { rb.disabled = false; psgErr(e); }); }); rb.id = 'psgRegGo';
     add(r1, rn, rg, rb); add(reg, r1, h('small', 'muted', '반을 눌러서 고르세요. 여러 반을 고를 수 있어요.'), rpick); add(c2, reg);
     if (!ad.teachers.length) add(c2, h('p', 'muted', '아직 들어온 선생님이 없어요.'));
     ad.teachers.forEach(function (t) {
       var row = h('div', 'psgtrow'); row.id = 'psgTRow_' + t.name; add(row, h('b', null, t.name)); var chips = h('div', 'psgchips');
       t.classes.forEach(function (c) { var ch = h('span', 'psgcl'); add(ch, document.createTextNode(psgClsLabel(c))); var x = h('button', 'psgclx', '×'); x.type = 'button'; x.setAttribute('aria-label', psgClsLabel(c) + ' 빼기'); x.id = 'psgCDel_' + t.name + '_' + c; x.addEventListener('click', function () { psgSetClasses(t.name, t.classes.filter(function (z) { return z !== c; })); }); add(ch, x); add(chips, ch); });
       var gsl = document.createElement('select'); gsl.id = 'psgCAddG_' + t.name; gsl.className = 'vsel'; ['1', '2', '3'].forEach(function (g) { var o = document.createElement('option'); o.value = g; o.textContent = g + '학년'; gsl.appendChild(o); });
-      var nin = psgInput('psgCAddN_' + t.name, 'number', '반'); nin.min = '1'; nin.max = '30'; nin.className = 'psgcn';
-      var ab = btn('+ 학급 추가', 'ghost sm', function () { var n = parseInt(nin.value, 10); if (!(n >= 1 && n <= 30)) return toast('반 번호를 적어 주세요. (1~30)'); var c = gsl.value + '-' + n; if (t.classes.indexOf(c) >= 0) return toast('이미 있는 학급이에요.'); psgSetClasses(t.name, t.classes.concat([c])); }); ab.id = 'psgCAdd_' + t.name;
+      var nin = psgInput('psgCAddN_' + t.name, 'number', '반'); nin.min = '1'; nin.max = '12'; nin.className = 'psgcn';
+      var ab = btn('+ 학급 추가', 'ghost sm', function () { var n = parseInt(nin.value, 10); if (!(n >= 1 && n <= 12)) return toast('반 번호를 적어 주세요. (1~12)'); var c = gsl.value + '-' + n; if (t.classes.indexOf(c) >= 0) return toast('이미 있는 학급이에요.'); psgSetClasses(t.name, t.classes.concat([c])); }); ab.id = 'psgCAdd_' + t.name;
       var add2 = h('div', 'psgcadd'); add(add2, gsl, nin, ab); add(row, chips, add2);
       var dl = btn('목록에서 지우기', 'ghost sm danger', function () { psgAsk('psgTDelM', t.name + ' 선생님을 목록에서 지울까요?', ['학급 배정이 사라져요. 그 선생님이 다시 들어오면 새로 올라와요.'], '지우기', function () { hubPost({ a: 'delTeacher', name: t.name }).then(function () { return psgLoadAdm(); }).catch(psgErr); }); }); dl.id = 'psgTDel_' + t.name; add(row, dl); add(c2, row);
     });
