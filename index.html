@@ -2761,6 +2761,11 @@ body.qzcard #app.wrap { min-height: 100vh; justify-content: center; padding-top:
 
 
 
+
+
+
+
+
 /* ==PSG== */
 .wrap.psg { max-width: 1280px; margin: 0 auto; padding: 0 20px 40px; gap: 14px; }
 .psgbar { display: flex; align-items: center; gap: 16px; padding: 12px 4px; flex-wrap: wrap; }
@@ -2864,11 +2869,13 @@ body.psgprev .brand.psgbrand { font-family: var(--font-display); font-weight: 80
 .psgpick { display: flex; flex-wrap: wrap; gap: 6px; }
 .psgpk { min-width: 38px; padding: 6px 0; border-radius: 10px; border: 1.5px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; font-weight: 700; cursor: pointer; }
 .psgpk.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+.sndgrp #btnBgm { display: none !important; }
+@media (min-width: 1001px) { body.psgfl .steprmt:not([hidden]) { top: 10px; max-height: calc(100vh - 24px); } }   /* 자료실 쪽 플로팅 메뉴: 맨 위 막대와 같은 높이에서 시작 */
 /* ==/PSG== */
 </style>
 </head>
 <body>
-<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#2D5AFE"><script>window.PSG_VER="e8180d7542";</script><script src="config.js"></script><script src="engine.js"></script><script>window.__TM = false;</script>
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#2D5AFE"><script>window.PSG_VER="50aa386755";</script><script src="config.js"></script><script src="engine.js"></script><script>window.__TM = false;</script>
 <div class="mode" id="mode"></div>
 <div class="wrap" id="app"></div>
 <script>
@@ -8444,7 +8451,8 @@ var qrcode = function() {
   var SND = (function () {
     var ctx = null, master = null, sfxG = null, bgmG = null, nbuf = null, timer = null;
     var on = { sfx: true, bgm: true }, scene = 'off', playing = null, step = 0, nextT = 0;
-    try { var sv = JSON.parse(localStorage.getItem('sndPrefs') || 'null'); if (sv) { on.sfx = sv.sfx !== false; on.bgm = sv.bgm !== false; } } catch (e) {}
+    try { var sv = JSON.parse(localStorage.getItem('sndPrefs') || 'null'); if (sv) { on.sfx = sv.sfx !== false; } } catch (e) {}
+    on.bgm = false;   /* 지문분석 도우미는 배경음 없음 (효과음만) */
     function save() { try { localStorage.setItem('sndPrefs', JSON.stringify(on)); } catch (e) {} }
     function ensure() {
       if (!ctx) {
@@ -8532,7 +8540,7 @@ var qrcode = function() {
       unlock: function () { if (ensure()) apply(); },
       setScene: function (sc) { scene = sc; if (ctx) apply(); },
       toggleSfx: function () { on.sfx = !on.sfx; save(); if (on.sfx) play('click'); },
-      toggleBgm: function () { on.bgm = !on.bgm; save(); if (ensure()) apply(); },
+      toggleBgm: function () {},
       state: function () { return { sfx: on.sfx, bgm: on.bgm }; }
     };
   })();
@@ -16658,7 +16666,10 @@ var qrcode = function() {
     PSG.view = PSG.cur ? 'edit' : 'lib'; render();
   }
   function psgPreview(j, pid, show, scr) {
-    startPreview(j, pid, null); S.screen = scr || 'analysis'; render();
+    startPreview(j, pid, null); S.screen = scr || 'analysis';
+    var it = (PSG.all || PSG.list || []).filter(function (x) { return x.id === pid; })[0]; S.pnum = (it && it.num) || (j && j.num) || '';   /* 지문 번호 → ON AIR 띠 알약 */
+    if (scr && S.me && S.me.steps && typeof markStep === 'function') markStep(scr);   /* 단계 화면으로 바로 들어가면 그 단계에 완료 도장 */
+    render();
     if (show) setTimeout(function () { try { ssShow(0); } catch (e) {} }, 0);
   }
   function psgOpenShow(pid, show, scr) {
