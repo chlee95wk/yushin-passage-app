@@ -2766,6 +2766,7 @@ body.qzcard #app.wrap { min-height: 100vh; justify-content: center; padding-top:
 
 
 
+
 /* ==PSG== */
 .wrap.psg { max-width: 1280px; margin: 0 auto; padding: 0 20px 40px; gap: 14px; }
 .psgbar { display: flex; align-items: center; gap: 16px; padding: 12px 4px; flex-wrap: wrap; }
@@ -2871,11 +2872,15 @@ body.psgprev .brand.psgbrand { font-family: var(--font-display); font-weight: 80
 .psgpk.on { background: var(--accent); border-color: var(--accent); color: #fff; }
 .sndgrp #btnBgm { display: none !important; }
 @media (min-width: 1001px) { body.psgfl .steprmt:not([hidden]) { top: 10px; max-height: calc(100vh - 24px); } }   /* 자료실 쪽 플로팅 메뉴: 맨 위 막대와 같은 높이에서 시작 */
+
+.psglogo { display: inline-flex; align-items: center; gap: 10px; }
+.psglogo .blemb { width: 38px; height: 42px; }
+.psglogo b { font-family: var(--font-display); font-weight: 800; font-size: 22px; color: var(--accent); letter-spacing: -.3px; }
 /* ==/PSG== */
 </style>
 </head>
 <body>
-<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#2D5AFE"><script>window.PSG_VER="50aa386755";</script><script src="config.js"></script><script src="engine.js"></script><script>window.__TM = false;</script>
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#2D5AFE"><script>window.PSG_VER="8ece13b724";</script><script src="config.js"></script><script src="engine.js"></script><script>window.__TM = false;</script>
 <div class="mode" id="mode"></div>
 <div class="wrap" id="app"></div>
 <script>
@@ -17218,8 +17223,11 @@ var PSG_INSTR = "너는 한국 고등학교 수능 영어 교사를 돕는 교�
    * 선생님은 이름 + 학년 비밀번호로 들어와요(비밀번호는 구글 공용 자료실이 확인해요). 비밀번호가 학년을 정하고, 그 학년의 자료만 보여요.
    * 관리자(이름 admin)는 위에 '설정'이 생겨요: 학년 비밀번호, 선생님별 담당 학급. 학급을 고르면 그 학급의 '진도'(지금 나가는 지문)를 정해요. */
   PSG.cls = ''; PSG.sel = ''; PSG.dd = false;
+  /* 위쪽 로고: 유신고 교표(방탈출영어 로고와 같은 그림) + 유신영어앱 */
+  function psgLogo() { var w = h('div', 'psglogo'); w.id = 'psgLogo'; w.setAttribute('aria-label', '유신영어앱'); var e = h('i', 'blemb'); e.setAttribute('aria-hidden', 'true'); add(w, e, h('b', null, '유신영어앱')); return w; }
+  function psgClsSort(a) { return (a || []).slice().sort(function (x, y) { var p = String(x).split('-'), q = String(y).split('-'); return (Number(p[0]) - Number(q[0])) || (Number(p[1]) - Number(q[1])); }); }   /* 학년 → 반 숫자 순서 (2-9, 2-10, 2-11) */
   function psgClsLabel(c) { var p = String(c).split('-'); return p[0] + '학년 ' + p[1] + '반'; }
-  function psgClassesNow() { var g = curGrade(); return (AUTH.classes || []).filter(function (c) { return !g || c.charAt(0) === g; }); }
+  function psgClassesNow() { var g = curGrade(); return psgClsSort((AUTH.classes || []).filter(function (c) { return !g || c.charAt(0) === g; })); }
   function psgProgPid(cls) { var r = HUB.ok && HUB.prog[cls]; return r ? r.pid : (LPROG[cls] || ''); }
   function psgSelPid() { var p = PSG.cls ? psgProgPid(PSG.cls) : ''; return p || PSG.sel || ''; }
   function psgItem(pid) { return PSG.list.filter(function (x) { return x.id === pid; })[0] || null; }
@@ -17269,7 +17277,7 @@ var PSG_INSTR = "너는 한국 고등학교 수능 영어 교사를 돕는 교�
   /* ----- 위쪽 알약 메뉴 ----- */
   function psgBarPwa() {
     PSG.dd = PSG.dd && PSG.view === 'lib';
-    var bar = h('div', 'psgbar'), br = h('div', 'psgbrand', '지문분석 도우미'), nav = h('div', 'psgnav'), rt = h('div', 'psgme');
+    var bar = h('div', 'psgbar'), br = psgLogo(), nav = h('div', 'psgnav'), rt = h('div', 'psgme');
     function pill(id, label, on, fn) { var b = btn(label, 'psgtab' + (on ? ' on' : ''), fn); b.id = id; add(nav, b); }
     pill('psgTabLib', '지문 자료실', PSG.view === 'lib' || PSG.view === 'edit', function () { PSG.view = 'lib'; PSG.cur = null; psgLoadList(); });
     pill('psgTabNew', '새 지문 올리기', PSG.view === 'new', function () { PSG.view = 'new'; PSG.cur = null; render(); });
@@ -17416,7 +17424,7 @@ var PSG_INSTR = "너는 한국 고등학교 수능 영어 교사를 돕는 교�
     var rb = btn('+ 선생님 등록', 'sm', function () { var nm = rn.value.trim(), cl = []; for (var q = 1; q <= 12; q++) if (rcs[q]) cl.push(rg.value + '-' + q); if (!nm) return toast('선생님 이름을 적어 주세요.'); if (!cl.length) return toast('반을 하나 이상 눌러 골라 주세요. (여러 반 가능)'); rb.disabled = true; hubPost({ a: 'addTeacher', name: nm, classes: cl }).then(function () { toast(nm + ' 선생님을 등록했어요. 같은 이름으로 또 등록하면 학급이 더해져요.', true); return psgLoadAdm(); }).catch(function (e) { rb.disabled = false; psgErr(e); }); }); rb.id = 'psgRegGo';
     add(r1, rn, rg, rb); add(reg, r1, h('small', 'muted', '반을 눌러서 고르세요. 여러 반을 고를 수 있어요.'), rpick); add(c2, reg);
     if (!ad.teachers.length) add(c2, h('p', 'muted', '아직 들어온 선생님이 없어요.'));
-    ad.teachers.forEach(function (t) {
+    ad.teachers.forEach(function (t) { t.classes = psgClsSort(t.classes);
       var row = h('div', 'psgtrow'); row.id = 'psgTRow_' + t.name; add(row, h('b', null, t.name)); var chips = h('div', 'psgchips');
       t.classes.forEach(function (c) { var ch = h('span', 'psgcl'); add(ch, document.createTextNode(psgClsLabel(c))); var x = h('button', 'psgclx', '×'); x.type = 'button'; x.setAttribute('aria-label', psgClsLabel(c) + ' 빼기'); x.id = 'psgCDel_' + t.name + '_' + c; x.addEventListener('click', function () { psgSetClasses(t.name, t.classes.filter(function (z) { return z !== c; })); }); add(ch, x); add(chips, ch); });
       var gsl = document.createElement('select'); gsl.id = 'psgCAddG_' + t.name; gsl.className = 'vsel'; ['1', '2', '3'].forEach(function (g) { var o = document.createElement('option'); o.value = g; o.textContent = g + '학년'; gsl.appendChild(o); });
