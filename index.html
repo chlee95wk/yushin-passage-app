@@ -2753,6 +2753,8 @@ body.qzcard #app.wrap { min-height: 100vh; justify-content: center; padding-top:
 
 
 
+
+
 /* ==PSG== */
 .wrap.psg { max-width: 1280px; margin: 0 auto; padding: 0 20px 40px; gap: 14px; }
 .psgbar { display: flex; align-items: center; gap: 16px; padding: 12px 4px; flex-wrap: wrap; }
@@ -2821,17 +2823,14 @@ body.psgprev .brand.psgbrand { font-family: var(--font-display); font-weight: 80
 .hubconsum { margin: 0; font-weight: 700; color: #6b4300; } .hubcondiff { display: flex; flex-direction: column; gap: 8px; }
 .hubver { flex-wrap: wrap; } .hubver span { flex: 1 1 260px; }
 
-/* 슬라이드쇼: 색 밑줄을 누르면 그 설명이 아래에 뜸 · 필기 도구별 커서 */
+/* 슬라이드쇼: 색 밑줄을 누르면 그 번호의 설명만 아래 설명 자리에 나옴 · 필기 도구별 커서 */
 .ssshow .ssstage .mk { cursor: pointer; }
-.ssword { position: absolute; z-index: 6; min-width: 220px; max-width: min(560px, 90vw); background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 8px 28px rgba(0,0,0,.35); padding: 10px 14px 12px; font-size: calc(18px * var(--sz-notes, 1)); line-height: 1.5; text-align: left; }
-.ssword .sswh { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; } .ssword .sswh .ph { font-weight: 700; flex: 1; }
-.ssword .sswx { border: 0; background: transparent; color: inherit; font-size: 16px; width: 28px; height: 28px; border-radius: 50%; cursor: pointer; opacity: .7; margin-left: auto; } .ssword .sswx:hover { background: var(--tint); opacity: 1; }
-.ssword .sswt { margin-top: 6px; }
+.ssshow .ssstage .mk.sel { background: rgba(127, 150, 255, .28); border-radius: 4px; }
 /* ==/PSG== */
 </style>
 </head>
 <body>
-<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#2D5AFE"><script>window.PSG_VER="3a1ac67990";</script><script src="config.js"></script><script src="engine.js"></script><script>window.__TM = false;</script>
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#2D5AFE"><script>window.PSG_VER="e9ddd55e33";</script><script src="config.js"></script><script src="engine.js"></script><script>window.__TM = false;</script>
 <div class="mode" id="mode"></div>
 <div class="wrap" id="app"></div>
 <script>
@@ -5950,30 +5949,16 @@ var qrcode = function() {
       return 'url("data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">' + svg + '</svg>') + '") ' + hx + ' ' + hy + ', crosshair';
     }
     function setCur() { cv.style.cursor = curUrl(); }
-    /* 색 밑줄(설명이 있는 영어 부분)을 누르면 그 설명이 그 부분 바로 아래에 작은 창으로 떠요. 글자 크기는 '설명' − ＋를 따라요 */
-    var wp = null;
-    function wordClose() { if (wp && wp.parentNode) wp.parentNode.removeChild(wp); wp = null; }
-    function wordOpen(el, e) {
-      wordClose(); var sp = el.querySelector('sup'), id = sp ? parseInt(sp.textContent, 10) : 0, nt = id ? noteById(SENT[i], id) : null; if (!nt) return;
-      wp = h('div', 'ssword'); wp.id = 'ssWord'; wp.setAttribute('role', 'dialog'); wp._el = el;
-      var hd = h('div', 'sswh'), cl = mkb('✕', 'ssWordX', 'sswx', '닫기'); add(hd, h('span', 'nb ' + nt.color, String(nt.id)), h('span', 'ph ' + nt.color, nt.phrase), cl); add(wp, hd, h('div', 'sswt', nt.text));
-      add(ov, wp);
-      var rs = el.getClientRects ? [].slice.call(el.getClientRects()) : [], r = el.getBoundingClientRect(), y = e && e.clientY;
-      if (rs.length > 1 && y != null) { var hit = rs.filter(function (q) { return y >= q.top - 2 && y <= q.bottom + 2; })[0]; if (hit) r = hit; }
-      var o = ov.getBoundingClientRect(), W = wp.offsetWidth || 300, H = wp.offsetHeight || 90;
-      var left = Math.max(8, Math.min(o.width - W - 8, r.left - o.left)), top = r.bottom - o.top + 6;
-      if (top + H > o.height - 8) top = Math.max(8, r.top - o.top - H - 6);
-      wp.style.left = left + 'px'; wp.style.top = top + 'px';
-      cl.addEventListener('click', function (ev) { ev.stopPropagation(); wordClose(); });
-    }
+    /* 색 밑줄(설명이 있는 영어 부분)을 누르면 문장 아래 '설명' 자리에 그 번호의 설명만 나와요. 다른 번호를 누르면 바뀌고, 같은 번호를 다시 누르면 사라져요 */
+    var selNote = 0;
+    function noteClear() { if (!selNote) return false; selNote = 0; paint(); return true; }
     st.addEventListener('click', function (e) {
       var t = e.target && e.target.closest ? e.target.closest('.mk') : null;
-      if (!t || lk() || tool) { if (!t) wordClose(); return; }
-      e.stopPropagation(); if (wp && wp._el === t) { wordClose(); return; } wordOpen(t, e);
+      if (!t || lk() || tool || L.notes) return;
+      var sp = t.querySelector('sup'), id = sp ? parseInt(sp.textContent, 10) : 0; if (!id) return;
+      e.stopPropagation(); selNote = selNote === id ? 0 : id; paint();
     });
-    ov.addEventListener('click', function (e) { if (wp && !(e.target.closest && (e.target.closest('.ssword') || e.target.closest('.mk')))) wordClose(); });
     function setTool(t) {
-      wordClose();
       if (lk()) t = '';
       tool = tool === t ? '' : t; var D = tool === 'pen' || tool === 'hl' || tool === 'er';
       [[bPt, 'point'], [bPen, 'pen'], [bHl, 'hl'], [bEr, 'er']].forEach(function (a) { a[0].setAttribute('aria-pressed', tool === a[1] ? 'true' : 'false'); });
@@ -5997,13 +5982,19 @@ var qrcode = function() {
       if (l && tool) setTool('');
     }
     function paint() {
-      wordClose(); var q = SENT[i], o = { ko: false, rd: L.rd, chunks: false, notes: false, marks: true };
+      var q = SENT[i], o = { ko: false, rd: L.rd, chunks: false, notes: false, marks: true };
       cnt.textContent = '문장 ' + (i + 1) + ' / ' + n; pg.style.width = ((i + 1) * 100 / n) + '%'; pv.disabled = i === 0 || lk(); nx.disabled = i === n - 1 || lk(); szV.textContent = SZ.s + '%'; lockUi();
       ['s', 'ko', 'rd', 'notes'].forEach(function (k) { ov.style.setProperty('--sz-' + k, String(SZ[k] / 100)); });
       st.textContent = ''; var w = annotated(q, o); w.className += ' ssbig'; add(st, w);
       if (L.rd && !glossOk(q, { rd: true }) && q.rd) add(st, h('p', 'ssrd', q.rd.join(' / ')));   /* 짝이 안 맞는 자료는 기존처럼 슬래시 줄 */
       if (L.ko) add(st, h('p', 'ssko', q.ko));
       if (L.notes) { var nt = rdNotes(q); if (nt) { nt.classList.add('ssnotes'); add(st, nt); } }
+      else if (selNote) {
+        var sn = noteById(q, selNote);
+        if (sn) { var one = h('div', 'notes ssnotes ssone'); one.id = 'ssNoteOne'; var row = h('div', 'nt'), tt = h('div'); add(row, h('span', 'nb ' + sn.color, String(sn.id))); add(tt, h('span', 'ph ' + sn.color, sn.phrase), document.createTextNode('  ' + sn.text)); add(row, tt); add(one, row); add(st, one); }
+        else selNote = 0;
+      }
+      [].forEach.call(st.querySelectorAll('.mk'), function (m) { var sp2 = m.querySelector('sup'); if (selNote && sp2 && parseInt(sp2.textContent, 10) === selNote) m.classList.add('sel'); });
       tl.textContent = '';
       [['ko', '해석'], ['rd', '직독직해'], ['notes', '설명']].forEach(function (T) {
         var k = T[0], g = h('span', 'sslp'), m = mkb('−', 'ssM_' + k, null, NM[k] + ' 작게'), b = h('button', 'sstool' + (L[k] ? ' on' : ''), T[1]), pc = h('span', 'sspc', SZ[k] + '%'), p = mkb('＋', 'ssP_' + k, null, NM[k] + ' 크게');
@@ -6014,9 +6005,9 @@ var qrcode = function() {
       });
       redraw();
     }
-    function go(d) { if (lk()) return; var j = Math.max(0, Math.min(n - 1, i + d)); if (j !== i) { i = j; S.rdOne = j; paint(); } }
+    function go(d) { if (lk()) return; var j = Math.max(0, Math.min(n - 1, i + d)); if (j !== i) { i = j; S.rdOne = j; selNote = 0; paint(); } }
     function close() { SSH = null; document.removeEventListener('keydown', key, true); window.removeEventListener('resize', fit); if (ov.parentNode) ov.parentNode.removeChild(ov); render(); }
-    function key(e) { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); if (wp) wordClose(); else if (tool) setTool(tool); else if (!lk()) close(); } else if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') { e.preventDefault(); go(1); } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); go(-1); } }
+    function key(e) { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); if (noteClear()) { /* 선택한 설명만 닫음 */ } else if (tool) setTool(tool); else if (!lk()) close(); } else if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') { e.preventDefault(); go(1); } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); go(-1); } }
     /* 선생님 화면이 학생에게 알릴 상태(좌표는 0~1000 정수로 줄여요) / 학생 화면이 그것을 받아 맞추는 함수 */
     function enc() { var out = [], cur2 = INK[i] || [], a, b2; for (a = 0; a < cur2.length && out.length < 60; a++) { var s = cur2[a], row = [SS_T.indexOf(s.t), s.k || 0]; for (b2 = 0; b2 < s.p.length && row.length < 402; b2++) row.push(Math.round(s.p[b2][0] * 1000), Math.round(s.p[b2][1] * 1000)); out.push(row); } return out; }
     function dec(sk) { var out = []; (sk || []).forEach(function (r) { if (!r || r.length < 4) return; var st2 = { t: SS_T[r[0]] || 'pen', k: r[1] | 0, p: [] }, a; for (a = 2; a + 1 < r.length; a += 2) st2.p.push([r[a] / 1000, r[a + 1] / 1000]); out.push(st2); }); return out; }
@@ -6025,7 +6016,7 @@ var qrcode = function() {
       mask: function () { return (L.ko ? 1 : 0) | (L.rd ? 2 : 0) | (L.notes ? 4 : 0); },
       state: function () { return { no: SENT[i].no, mask: SSH.mask(), sz: [SZ.s / 10, SZ.ko / 10, SZ.rd / 10, SZ.notes / 10], th: light ? 1 : 0, sk: enc(), pt: tool === 'point' ? ptNow : null }; },
       sync: function (j, op) {
-        i = Math.max(0, Math.min(n - 1, j)); var m = op.sl | 0; L.ko = !!(m & 1); L.rd = !!(m & 2); L.notes = !!(m & 4); S.rdOne = i;
+        if (j !== i) selNote = 0; i = Math.max(0, Math.min(n - 1, j)); var m = op.sl | 0; L.ko = !!(m & 1); L.rd = !!(m & 2); L.notes = !!(m & 4); S.rdOne = i;
         if (op.sz && op.sz.length === 4) { SZ.s = op.sz[0] * 10; SZ.ko = op.sz[1] * 10; SZ.rd = op.sz[2] * 10; SZ.notes = op.sz[3] * 10; }
         FS = dec(op.sk); FP = op.pt || null; theme(!!op.th, true); paint();
       },
