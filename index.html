@@ -2770,6 +2770,8 @@ body.qzcard #app.wrap { min-height: 100vh; justify-content: center; padding-top:
 
 
 
+
+
 /* ==PSG== */
 .wrap.psg { max-width: 1280px; margin: 0 auto; padding: 0 20px 40px; gap: 14px; }
 .psgbar { display: flex; align-items: center; gap: 16px; padding: 12px 4px; flex-wrap: wrap; }
@@ -2889,7 +2891,7 @@ body.psglg { padding-top: 54px; }
 </style>
 </head>
 <body>
-<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#2D5AFE"><script>window.PSG_VER="49dc538707";</script><script src="config.js"></script><script src="engine.js"></script><script>window.__TM = false;</script>
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#2D5AFE"><script>window.PSG_VER="1dd4f4296d";</script><script src="config.js"></script><script src="engine.js"></script><script>window.__TM = false;</script>
 <div class="mode" id="mode"></div>
 <div class="wrap" id="app"></div>
 <script>
@@ -5523,7 +5525,7 @@ var qrcode = function() {
   function markStep(k) {
     if (!S.me || S.me.steps[k]) return;
     if (S.review) { S.me.steps[k] = true; return; } /* 집 복습은 수업 진행 기록에 남기지 않아요 */
-    S.me.steps[k] = true;
+    S.me.steps[k] = true; if (PSG.on && S.previewMode && S.prevId) psgStampSave(S.prevId, S.me.steps);   /* 지문분석 앱: 도장은 자료실로 나가도 남겨요 */
     if (!S.previewMode) call('s.step', { step: k }).catch(function () {});
   }
   function go(screen, msg) {
@@ -5535,9 +5537,10 @@ var qrcode = function() {
     if (S.liveWq && screen !== 'wqlist' && !(typeof LV !== 'undefined' && LV.applying)) { S.liveWq = false; S.wqList = null; }
     if (S.livePrac && screen !== 'prac' && !(typeof LV !== 'undefined' && LV.applying)) { S.livePrac = false; S.prac = null; }
     if (S.livePg && screen !== 'quiz' && !(typeof LV !== 'undefined' && LV.applying)) S.livePg = false;   /* 선생님이 보여 준 퀴즈 화면에서 벗어나면 원래대로 */
+    if (PSG.on && S.me && S.screen !== screen && STEPS.indexOf(S.screen) >= 0) markStep(S.screen);   /* 지문분석 앱: 단계에서 '나올 때' 완료 도장 */
     S.screen = screen; S.homeMsg = msg || null;
     if (screen === 'games') { GM.words = null; GM.err = ''; }
-    if (S.me && STEPS.indexOf(screen) >= 0) markStep(screen);
+    if (S.me && !PSG.on && STEPS.indexOf(screen) >= 0) markStep(screen);
     if (screen === 'rank') loadRank();
     if (screen === 'escrank') { S.escRank = null; loadEscRank(); }
     render(); toTop();
@@ -5846,7 +5849,7 @@ var qrcode = function() {
   var RM_LIST = [['rd', '📖 읽기'], ['cmp', '⬌ 대조'], ['one', '① 한 문장']];
   function rmPickOk() { var st = S.settings || {}; return !!(LV.pres || S.previewMode || S.review || st.rdPick === undefined || Number(st.rdPick)); }
   function rmEff() {
-    var st = S.settings || {}, def = st.rdMode === 'cmp' || st.rdMode === 'one' ? st.rdMode : 'rd';
+    var st = S.settings || {}, def = st.rdMode === 'cmp' || st.rdMode === 'one' ? st.rdMode : (typeof PSG !== 'undefined' && PSG.on ? 'one' : 'rd');   /* 지문분석 앱은 처음에 '한 문장'으로 */
     if (!LV.pres && typeof lvLock === 'function' && lvLock('rm') && S.rmLive) return S.rmLive;
     var pk = S.rmPick !== undefined && S.rmPick !== null ? S.rmPick : (S.role === 'student' && S.me && S.me.rm) || '';
     return rmPickOk() && (pk === 'rd' || pk === 'cmp' || pk === 'one') ? pk : def;
@@ -16675,7 +16678,9 @@ var qrcode = function() {
     }).catch(psgErr);
   }
   function psgLogout() { PSG.me = null; PSG.pw = ''; PSG.view = 'login'; PSG.cur = null; psgStore(); render(); }
+  function psgStampSave(pid, steps) { try { var m = JSON.parse(sessionStorage.getItem('psgStamps') || '{}'); m[pid] = steps; sessionStorage.setItem('psgStamps', JSON.stringify(m)); } catch (e) {} }
   function psgExit() {   /* 수업 화면(미리보기)에서 자료실로 */
+    if (S.me && S.previewMode && STEPS.indexOf(S.screen) >= 0) markStep(S.screen);   /* 단계에서 나오면서 도장 */
     S.previewMode = false; S.prevId = ''; S.prevJson = null; S.prevQuiz = null; S.role = 'psg'; S.me = null; S.screen = 'entry'; S.hist = [];
     var ssEl = document.getElementById('ssShow'); if (ssEl && ssEl.parentNode) ssEl.parentNode.removeChild(ssEl);
     PSG.view = PSG.cur ? 'edit' : 'lib'; render();
@@ -16683,7 +16688,7 @@ var qrcode = function() {
   function psgPreview(j, pid, show, scr) {
     startPreview(j, pid, null); S.screen = scr || 'analysis';
     var it = (PSG.all || PSG.list || []).filter(function (x) { return x.id === pid; })[0]; S.pnum = (it && it.num) || (j && j.num) || '';   /* 지문 번호 → ON AIR 띠 알약 */
-    if (scr && S.me && S.me.steps && typeof markStep === 'function') markStep(scr);   /* 단계 화면으로 바로 들어가면 그 단계에 완료 도장 */
+    try { var sv = JSON.parse(sessionStorage.getItem('psgStamps') || '{}')[pid]; if (sv && S.me) for (var k in sv) if (sv[k]) S.me.steps[k] = true; } catch (e) {}   /* 이 창에서 받은 도장 되살리기 */
     render();
     if (show) setTimeout(function () { try { ssShow(0); } catch (e) {} }, 0);
   }
