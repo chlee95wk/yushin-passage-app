@@ -2772,6 +2772,8 @@ body.qzcard #app.wrap { min-height: 100vh; justify-content: center; padding-top:
 
 
 
+
+
 /* ==PSG== */
 .wrap.psg { max-width: 1280px; margin: 0 auto; padding: 0 20px 40px; gap: 14px; }
 .psgbar { display: flex; align-items: center; gap: 16px; padding: 12px 4px; flex-wrap: wrap; }
@@ -2887,11 +2889,16 @@ body.psglg { padding-top: 54px; }
 .psglogo { display: inline-flex; align-items: center; gap: 10px; }
 .psglogo .blemb { width: 38px; height: 42px; }
 .psglogo b { font-family: var(--font-display); font-weight: 800; font-size: 22px; color: var(--accent); letter-spacing: -.3px; }
+
+.psgbusy { position: fixed; bottom: 28px; left: 50%; transform: translateX(-50%); z-index: 900; display: flex; align-items: center; gap: 10px; padding: 10px 18px; border-radius: 999px; background: var(--ink, #14183a); color: #fff; font-size: 14px; font-weight: 700; box-shadow: 0 8px 24px rgba(20, 24, 58, .28); }
+.psgspin { width: 16px; height: 16px; border-radius: 50%; border: 2.5px solid rgba(255, 255, 255, .35); border-top-color: #fff; animation: psgspin .8s linear infinite; flex: none; }
+@keyframes psgspin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .psgspin { animation: none; } }
 /* ==/PSG== */
 </style>
 </head>
 <body>
-<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#2D5AFE"><script>window.PSG_VER="1dd4f4296d";</script><script src="config.js"></script><script src="engine.js"></script><script>window.__TM = false;</script>
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#2D5AFE"><script>window.PSG_VER="37f61ebbd0";</script><script src="config.js"></script><script src="engine.js"></script><script>window.__TM = false;</script>
 <div class="mode" id="mode"></div>
 <div class="wrap" id="app"></div>
 <script>
@@ -17031,7 +17038,21 @@ var PSG_INSTR = "너는 한국 고등학교 수능 영어 교사를 돕는 교�
     if (!at) return ''; var d = new Date(at), n = new Date(), z = function (x) { return (x < 10 ? '0' : '') + x; }, t = z(d.getHours()) + ':' + z(d.getMinutes()), day = Math.round((new Date(n.getFullYear(), n.getMonth(), n.getDate()) - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / 86400000);
     return day === 0 ? '오늘 ' + t : day === 1 ? '어제' : (d.getMonth() + 1) + '/' + d.getDate();
   }
+  /* 시간이 걸리는 공용 자료실 일을 하는 동안 위에 '○○ 중…' 안내를 띄워요 (0.3초 안에 끝나면 안 띄움; 몰래 확인하는 'me'·'ping'은 제외) */
+  var HUB_BUSY = { login: '들어가는 중…', setupAdmin: '비밀번호를 정하는 중…', list: '공용 자료실 목록을 불러오는 중…', get: '공용 자료실에서 받는 중…', put: '공용 자료실에 올리는 중…', versions: '이전 버전을 불러오는 중…', del: '공용 자료실에서 지우는 중…', progSet: '진도를 저장하는 중…', setPw: '비밀번호를 바꾸는 중…', setClasses: '저장하는 중…', addTeacher: '선생님을 등록하는 중…', delTeacher: '목록에서 지우는 중…', admin: '설정을 불러오는 중…' }, HB = { n: 0, msgs: [], t: 0 };
+  function hubBusyPaint() {
+    var el = document.getElementById('psgBusy');
+    if (!HB.msgs.length) { if (el && el.parentNode) el.parentNode.removeChild(el); return; }
+    if (!el) { el = h('div', 'psgbusy'); el.id = 'psgBusy'; el.setAttribute('role', 'status'); el.setAttribute('aria-live', 'polite'); add(el, h('i', 'psgspin'), h('span')); document.body.appendChild(el); }
+    el.lastChild.textContent = HB.msgs[HB.msgs.length - 1];
+  }
   function hubPost(o) {
+    var m = HUB_BUSY[o.a]; if (!m) return hubPost0(o);
+    var tk = { m: m, shown: false }; HB.msgs.push(m); var tm = setTimeout(hubBusyPaint, 300);
+    var done = function () { clearTimeout(tm); var i = HB.msgs.indexOf(m); if (i >= 0) HB.msgs.splice(i, 1); hubBusyPaint(); };
+    return hubPost0(o).then(function (r) { done(); return r; }, function (e) { done(); throw e; });
+  }
+  function hubPost0(o) {
     o.key = HUB.key; if (AUTH.tok && !o.tok) o.tok = AUTH.tok; if (AUTH.role === 'admin' && o.g === undefined && (o.a === 'list')) o.g = AUTH.gsel; var ctl = new AbortController(), to = setTimeout(function () { ctl.abort(); }, 20000);
     return fetch(HUB.url, { method: 'POST', body: JSON.stringify(o), signal: ctl.signal }).then(function (r) { return r.text(); }, function () { clearTimeout(to); throw new Error('공용 자료실에 연결할 수 없어요. (인터넷을 확인해 주세요)'); })
       .then(function (t) { clearTimeout(to); var j; try { j = JSON.parse(t); } catch (e) { throw new Error('공용 자료실의 답이 이상해요. 주소를 확인해 주세요.'); } if (j.ok === false && !j.conflict) { if (j.auth && o.a !== 'login') psgForceLogout(j.err); var er = new Error(j.err || '공용 자료실에서 문제가 생겼어요.'); er.needSetup = !!j.needSetup; throw er; } return j; });
