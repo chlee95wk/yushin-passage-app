@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>유신고 방탈출영어</title>
+<title>유신영어앱</title><link rel="icon" type="image/png" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Noto+Sans+KR:wght@400;500;700;800;900&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&family=Gowun+Batang:wght@400;700&family=Space+Grotesk:wght@500;700&display=swap">
 <style>
 /* 레이아웃: 맨 위에 시안용 화면 전환 띠(학생/교사), 아래에 한 열 화면. 교사 화면만 표가 있어 더 넓다. */
@@ -2778,6 +2778,7 @@ body.qzcard #app.wrap { min-height: 100vh; justify-content: center; padding-top:
 
 
 
+
 /* ==PSG== */
 .wrap.psg { max-width: 1280px; margin: 0 auto; padding: 0 20px 40px; gap: 14px; }
 .psgbar { display: flex; align-items: center; gap: 16px; padding: 12px 4px; flex-wrap: wrap; }
@@ -2942,7 +2943,7 @@ body.psglg { padding-top: 54px; }
 </style>
 </head>
 <body>
-<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#2D5AFE"><script>window.PSG_VER="7fcda7384b";</script><script src="config.js"></script><script src="engine.js"></script><script>window.__TM = false;</script>
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#2D5AFE"><script>window.PSG_VER="d40e1d0108";</script><script src="config.js"></script><script src="engine.js"></script><script>window.__TM = false;</script>
 <div class="mode" id="mode"></div>
 <div class="wrap" id="app"></div>
 <script>
@@ -16710,7 +16711,7 @@ var qrcode = function() {
   function psgErr(e) { toast((e && e.message) || '문제가 생겼어요.', 'bad'); }
   function psgStore() { try { if (PSG.me) sessionStorage.setItem('psg', JSON.stringify({ uid: PSG.uid, pw: PSG.pw })); else sessionStorage.removeItem('psg'); } catch (e) {} }
   function psgBoot() {
-    PSG.on = true; S.role = 'psg'; document.title = '지문분석 도우미';
+    PSG.on = true; S.role = 'psg'; document.title = '유신영어앱';
     if (PWA) return psgPwaBoot();
     var sv = null; try { sv = JSON.parse(sessionStorage.getItem('psg') || 'null'); } catch (e) {}
     if (sv && sv.uid && sv.pw) { PSG.uid = sv.uid; PSG.pw = sv.pw; psgLogin(true); } else render();
@@ -16776,7 +16777,7 @@ var qrcode = function() {
   function psgField(label, node, cls) { var f = h('label', 'field' + (cls ? ' ' + cls : '')); add(f, h('span', 'small', label), node); return f; }
   function psgInput(id, type, ph) { var i = document.createElement('input'); i.id = id; i.type = type || 'text'; if (ph) i.placeholder = ph; i.autocomplete = 'off'; return i; }
   function psgLoginView() {
-    var p = h('div', 'panel psglogin'); add(p, h('h1', null, '지문분석 도우미'), h('p', 'muted', '선생님 아이디와 비밀번호로 들어와요. (관리자는 아이디 admin)'));
+    var p = h('div', 'panel psglogin'); add(p, h('h1', null, '유신영어앱'), h('p', 'muted', '선생님 아이디와 비밀번호로 들어와요. (관리자는 아이디 admin)'));
     var u = psgInput('psgUid', 'text', '아이디'), w = psgInput('psgPw', 'password', '비밀번호'); try { u.value = localStorage.getItem('psgUid') || ''; } catch (e) {}
     var go = btn('들어가기', '', function () {
       PSG.uid = u.value.trim().toLowerCase(); PSG.pw = w.value; if (!PSG.uid || !PSG.pw) return toast('아이디와 비밀번호를 적어 주세요.');
@@ -16786,7 +16787,7 @@ var qrcode = function() {
     add(p, psgField('아이디', u), psgField('비밀번호', w), go); setTimeout(function () { (u.value ? w : u).focus(); }, 0); return p;
   }
   function psgBar() {
-    var bar = h('div', 'psgbar'), br = h('div', 'psgbrand', '지문분석 도우미'), nav = h('div', 'psgnav');
+    var bar = h('div', 'psgbar'), br = h('div', 'psgbrand', '유신영어앱'), nav = h('div', 'psgnav');
     function tab(id, label, view) { var b = btn(label, 'psgtab' + (PSG.view === view || (view === 'lib' && PSG.view === 'edit') ? ' on' : ''), function () { if (view === 'accts') psgLoadAccts(); PSG.view = view; if (view === 'lib') { PSG.cur = null; psgLoadList(); } else render(); }); b.id = id; return b; }
     add(nav, tab('psgTabLib', '자료실', 'lib')); if (PSG.me.role === 'admin') add(nav, tab('psgTabAcct', '선생님 관리', 'accts'));
     var rt = h('div', 'psgme'), nm = h('span', 'tpill soft', PSG.me.name + (PSG.me.role === 'admin' ? ' (관리자)' : ' 선생님')); nm.id = 'psgMe';
@@ -17593,7 +17594,7 @@ var PSG_INSTR = "너는 한국 고등학교 수능 영어 교사를 돕는 교�
       var tlo = btn('나가기', 'ghost sm', tLogout); tlo.id = 'btnTLogout'; add(tr, tlo); add(m, tr); return;
     }
     var brand = h('div', 'brand'); brand.innerHTML = brandLogo(document.body.getAttribute('data-scene') === 'escape');
-    if (PSG.on) { brand.className = 'brand psgbrand'; brand.textContent = '지문분석 도우미'; }
+    if (PSG.on) { brand.className = 'brand psgbrand'; brand.textContent = '유신영어앱'; }
     if (S.role === 'student' && S.me && S.title && !S.previewMode) { var bt = h('span', 'brandpass', S.title); bt.id = 'brandPassage'; brand.appendChild(bt); }
     add(m, brand);
     var sg = h('div', 'sndgrp'); add(sg, sndBtn('btnSfx', '효과음', 'sfx'), sndBtn('btnBgm', '배경음', 'bgm')); add(m, sg);
