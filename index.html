@@ -2775,6 +2775,7 @@ body.qzcard #app.wrap { min-height: 100vh; justify-content: center; padding-top:
 
 
 
+
 /* ==PSG== */
 .wrap.psg { max-width: 1280px; margin: 0 auto; padding: 0 20px 40px; gap: 14px; }
 .psgbar { display: flex; align-items: center; gap: 16px; padding: 12px 4px; flex-wrap: wrap; }
@@ -2931,11 +2932,15 @@ body.psglg { padding-top: 54px; }
 .psgbig .hubnews { margin-bottom: 14px; border-radius: 16px; }
 .psgnewwrap .psgbig .psgsec .psgnumrow { display: flex; align-items: center; gap: 10px; }
 .psgnewwrap .psgbig .psgsec .psgnumrow span { color: var(--muted); font-weight: 700; font-size: 13px; }
+/* 진도 드롭다운 목록이 묶음 밖으로 펼쳐지도록(잘리지 않게) */
+.psgsec { overflow: visible; }
+.psgsh2 { border-radius: 15px 15px 0 0; }
+.psgsec:has(.psgddlist) { position: relative; z-index: 5; }
 /* ==/PSG== */
 </style>
 </head>
 <body>
-<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#2D5AFE"><script>window.PSG_VER="9cd911789c";</script><script src="config.js"></script><script src="engine.js"></script><script>window.__TM = false;</script>
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#2D5AFE"><script>window.PSG_VER="56976c3423";</script><script src="config.js"></script><script src="engine.js"></script><script>window.__TM = false;</script>
 <div class="mode" id="mode"></div>
 <div class="wrap" id="app"></div>
 <script>
