@@ -2776,6 +2776,8 @@ body.qzcard #app.wrap { min-height: 100vh; justify-content: center; padding-top:
 
 
 
+
+
 /* ==PSG== */
 .wrap.psg { max-width: 1280px; margin: 0 auto; padding: 0 20px 40px; gap: 14px; }
 .psgbar { display: flex; align-items: center; gap: 16px; padding: 12px 4px; flex-wrap: wrap; }
@@ -2940,7 +2942,7 @@ body.psglg { padding-top: 54px; }
 </style>
 </head>
 <body>
-<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#2D5AFE"><script>window.PSG_VER="56976c3423";</script><script src="config.js"></script><script src="engine.js"></script><script>window.__TM = false;</script>
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#2D5AFE"><script>window.PSG_VER="7fcda7384b";</script><script src="config.js"></script><script src="engine.js"></script><script>window.__TM = false;</script>
 <div class="mode" id="mode"></div>
 <div class="wrap" id="app"></div>
 <script>
@@ -17426,8 +17428,18 @@ var PSG_INSTR = "너는 한국 고등학교 수능 영어 교사를 돕는 교�
   }
   /* 시작: 고른 진도 지문을 홈(단어)에서 또는 슬라이드쇼로 열어요 */
   function psgStartStep(scr, show) {
-    var pid = PSG.cur ? PSG.cur.id : psgSelPid(); if (!pid || !psgItem(pid)) return toast(pid ? '이 지문은 이 컴퓨터에 없어요. “공용 자료실”에서 받아 주세요.' : '위에서 수업할 지문을 먼저 골라 주세요.');
+    if (!PSG.cls && psgClassesNow().length) return psgNeedCls(function () { psgStartStep(scr, show); });   /* 수업 학급을 안 골랐으면 먼저 고르게 해요 */
+    var pid = PSG.cur ? PSG.cur.id : psgSelPid();
+    if (!pid) return psgNotice('psgNeedPidM', '수업할 지문을 먼저 골라 주세요', '위의 “진도”에서 지문을 고른 뒤 시작하세요.');
+    if (!psgItem(pid)) return toast('이 지문은 이 컴퓨터에 없어요. “공용 자료실”에서 받아 주세요.');
     psgOpenShow(pid, !!show, scr || (show ? undefined : 'vocab'));
+  }
+  function psgNotice(id, title, msg) { var m = hubModal(id), box = m.box; add(box, h('h2', null, title), h('p', 'muted', msg)); var ok = btn('확인', '', m.close); ok.id = id + 'Ok'; var bt = h('div', 'hubbtns'); add(bt, ok); add(box, bt); return m; }
+  /* 수업 학급을 안 골랐을 때 뜨는 팝업: 여기서 바로 고르면 하려던 일을 이어서 해요 */
+  function psgNeedCls(next) {
+    var m = hubModal('psgNeedClsM'), box = m.box; add(box, h('h2', null, '수업 학급을 먼저 골라 주세요'), h('p', 'muted', '어느 반 수업인지 정하면 그 반의 진도로 열려요.'));
+    var row = h('div', 'psgpick'); psgClassesNow().forEach(function (c) { var b = h('button', 'psgpk', psgClsLabel(c)); b.type = 'button'; b.id = 'psgNeedCls_' + c; b.style.padding = '8px 14px'; b.addEventListener('click', function () { PSG.cls = c; try { localStorage.setItem('psgCls', c); } catch (e) {} PSG.dd = false; m.close(); render(); next(); }); add(row, b); });
+    var no = btn('닫기', 'ghost', m.close); no.id = 'psgNeedClsNo'; add(box, row, no); return m;
   }
   function psgRowPwa(x) {
     var r = h('div', 'psgrow lite'); r.setAttribute('data-pid', x.id);
